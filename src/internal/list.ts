@@ -204,6 +204,7 @@ function materializeSortFields<T extends Record<string, any>>(
       : stream;
   const sortsOnComputed =
     !!sortField &&
+    Object.hasOwn(meta.fields, sortField) &&
     !!meta.fields[sortField]?.computed &&
     !filteredComputed.has(sortField);
   return sortsOnComputed

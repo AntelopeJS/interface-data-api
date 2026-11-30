@@ -537,7 +537,9 @@ export namespace Validation {
     obj: RequestBody,
     type: string,
   ) {
-    const isMissing = MISSING_MANDATORY_FIELD_CHECKS[type] ?? isAbsentFromBody;
+    const isMissing = Object.hasOwn(MISSING_MANDATORY_FIELD_CHECKS, type)
+      ? (MISSING_MANDATORY_FIELD_CHECKS[type] ?? isAbsentFromBody)
+      : isAbsentFromBody;
     const missing = Object.entries(meta.fields)
       .filter(
         ([name, field]) => field.mandatory?.has(type) && isMissing(obj, name),

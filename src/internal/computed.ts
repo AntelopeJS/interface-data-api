@@ -19,11 +19,8 @@ function collectComputedEntries(
   meta: DataAPIMeta,
   only?: Set<string>,
 ): ComputedEntry[] {
-  return Object.entries(meta.fields).flatMap(
-    ([name, field]): ComputedEntry[] =>
-      field.computed && (!only || only.has(name))
-        ? [[name, field.computed]]
-        : [],
+  return Object.entries(meta.fields).flatMap(([name, field]): ComputedEntry[] =>
+    field.computed && (!only || only.has(name)) ? [[name, field.computed]] : [],
   );
 }
 

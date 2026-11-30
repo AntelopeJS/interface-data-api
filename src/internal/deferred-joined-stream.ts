@@ -131,12 +131,32 @@ function fieldAggregateDeferredJoinOperation(
   };
 }
 
+function isObject(value: unknown): value is object {
+  return typeof value === "object" && value !== null;
+}
+
+/** The operation `name` of `stream`, read from the prototype that owns it. */
+function ownOperation<S extends Stream<any>>(
+  stream: S,
+  name: string,
+): StreamOperation<S> {
+  const operations = operationsOf(stream);
+  for (
+    let holder: unknown = stream;
+    isObject(holder);
+    holder = Object.getPrototypeOf(holder)
+  ) {
+    if (Object.hasOwn(holder, name)) return operations[name];
+  }
+  throw new TypeError(`${name} is not a stream operation`);
+}
+
 function forwardingDeferredJoinOperation(
   name: string,
 ): DeferredJoinedOperation {
   return function (this: DeferredJoinedStream, ...args: any[]) {
     const materialized = materializeDeferredJoin(this);
-    return operationsOf(materialized)[name].apply(materialized, args);
+    return ownOperation(materialized, name).apply(materialized, args);
   };
 }
 

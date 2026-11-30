@@ -93,7 +93,11 @@ export function GetEffectiveMode(
   action?: string,
 ): AccessMode | undefined {
   if (!action || action === DEFAULT_ACTION) return field.mode;
-  return field.modeOverrides?.[action] ?? field.mode;
+  const overrides = field.modeOverrides;
+  if (overrides && Object.hasOwn(overrides, action)) {
+    return overrides[action] ?? field.mode;
+  }
+  return field.mode;
 }
 
 /**

@@ -1,8 +1,5 @@
 {
-  "rules": {
-    "anti-slop/no-unsafe-dictionary-type": 0,
-    "typescript/no-unsafe-return": 0
-  },
+  "rules": {},
   "tsExpectError": 0,
   "tsIgnore": 0,
   "safety": 3,
