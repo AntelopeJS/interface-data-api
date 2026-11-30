@@ -88,6 +88,12 @@ describe("Per-Action Access Control", () => {
     expect(GetEffectiveMode(field, "_default")).to.equal(AccessMode.ReadWrite);
     expect(GetEffectiveMode(field)).to.equal(AccessMode.ReadWrite);
   });
+  it("ignores an action named like an Object.prototype key", () => {
+    const field = { mode: AccessMode.ReadWrite, modeOverrides: {} };
+    expect(GetEffectiveMode(field, "constructor")).to.equal(
+      AccessMode.ReadWrite,
+    );
+  });
 });
 
 async function _createDataController(testName: string, user: Partial<User>) {

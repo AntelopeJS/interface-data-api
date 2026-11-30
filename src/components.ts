@@ -497,13 +497,7 @@ export namespace Validation {
     Object.hasOwn(body, name) && isClearingValue(body[name]);
 
   /** How each action decides that a body lacks a mandatory field. */
-  interface MissingFieldChecks {
-    [action: string]: typeof isAbsentFromBody;
-  }
-
-  const MISSING_MANDATORY_FIELD_CHECKS: MissingFieldChecks = {
-    edit: isClearedByBody,
-  };
+  const MISSING_MANDATORY_FIELD_CHECKS = new Map([["edit", isClearedByBody]]);
 
   /** The `code` of a 400 naming the mandatory fields a body lacks. */
   export const MISSING_MANDATORY_FIELDS = "missing_mandatory_fields";
@@ -537,7 +531,8 @@ export namespace Validation {
     obj: RequestBody,
     type: string,
   ) {
-    const isMissing = MISSING_MANDATORY_FIELD_CHECKS[type] ?? isAbsentFromBody;
+    const isMissing =
+      MISSING_MANDATORY_FIELD_CHECKS.get(type) ?? isAbsentFromBody;
     const missing = Object.entries(meta.fields)
       .filter(
         ([name, field]) => field.mandatory?.has(type) && isMissing(obj, name),
