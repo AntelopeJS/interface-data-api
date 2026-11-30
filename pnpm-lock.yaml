@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@antelopejs/api':
-        specifier: ~1.7.9
-        version: 1.7.10(@antelopejs/core@1.25.0(mocha@12.0.3))
+        specifier: ~1.7.11
+        version: 1.7.11(@antelopejs/core@1.25.0(mocha@12.0.3))
       '@antelopejs/core':
         specifier: ~1.25.0
         version: 1.25.0(mocha@12.0.3)
@@ -86,10 +86,10 @@ importers:
 
 packages:
 
-  '@antelopejs/api@1.7.10':
-    resolution: {integrity: sha512-LFA29M5mvj9wNMVjDUfe+bPEEQ0QaqU3fS2lcoHmJX9XNfmqOV4efZw+thYP4VvTZKl606xV7NO5fkaCP1Th5A==}
+  '@antelopejs/api@1.7.11':
+    resolution: {integrity: sha512-PLWyGkDqcnYdb3OUvpcK1yVmY7CnEXB06dguAR9JNPFef7xCXP7M+slngNY6spa9axo+1CZxleEi8nsZfT78ew==}
     peerDependencies:
-      '@antelopejs/core': ~1.24.4
+      '@antelopejs/core': ~1.25.0
     peerDependenciesMeta:
       '@antelopejs/core':
         optional: true
@@ -2666,7 +2666,7 @@ packages:
 
 snapshots:
 
-  '@antelopejs/api@1.7.10(@antelopejs/core@1.25.0(mocha@12.0.3))':
+  '@antelopejs/api@1.7.11(@antelopejs/core@1.25.0(mocha@12.0.3))':
     dependencies:
       '@antelopejs/interface-api': 0.3.5(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
