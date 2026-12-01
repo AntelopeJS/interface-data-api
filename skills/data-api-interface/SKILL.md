@@ -48,6 +48,8 @@ import {
 
 `/components` is only needed for custom route callbacks (query building, validation helpers).
 
+`isDataAPIMeta(value)` from `/metadata` returns whether a value is a `DataAPIMeta`, including one built by another copy of this package, where `instanceof` fails.
+
 ## Minimal consumption example
 
 ```typescript
