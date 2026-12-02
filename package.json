@@ -61,7 +61,7 @@
     "test": "pnpm run build && ajs module test . --timeout 30000",
     "format:check": "oxfmt --check .",
     "knip": "knip",
-    "prepare": "if [ -e .git ] && command -v git >/dev/null 2>&1 && command -v lefthook >/dev/null 2>&1 && GIT_DIR=.git GIT_WORK_TREE=. git rev-parse --git-dir >/dev/null 2>&1; then GIT_DIR=.git GIT_WORK_TREE=. lefthook install; fi",
+    "prepare": "node -e \"const{existsSync}=require('fs'),{spawnSync}=require('child_process');const env=Object.assign({},process.env,{GIT_DIR:'.git',GIT_WORK_TREE:'.'});const run=(command,stdio)=>spawnSync(command,{env,stdio,shell:true}).status;if(existsSync('.git')&&run('git rev-parse --git-dir','ignore')===0&&run('lefthook version','ignore')===0)process.exitCode=run('lefthook install','inherit')\"",
     "checks": "antelopejs-checks",
     "size": "antelopejs-check-size",
     "sync": "antelopejs-sync",
@@ -73,12 +73,12 @@
   "devDependencies": {
     "@antelopejs/api": "~1.7.11",
     "@antelopejs/core": "~1.25.0",
-    "@antelopejs/interface-api": "^0.3.5",
-    "@antelopejs/interface-api-util": "^0.3.0",
-    "@antelopejs/interface-core": "^0.5.1",
-    "@antelopejs/interface-database": ">=0.4.1 <0.5.0",
-    "@antelopejs/interface-database-decorators": "^0.5.2",
-    "@antelopejs/tooling-configs": "^0.10.18",
+    "@antelopejs/interface-api": "~0.3.5",
+    "@antelopejs/interface-api-util": "~0.3.0",
+    "@antelopejs/interface-core": "~0.5.1",
+    "@antelopejs/interface-database": "~0.4.1",
+    "@antelopejs/interface-database-decorators": "~0.5.2",
+    "@antelopejs/tooling-configs": "~0.10.18",
     "@types/chai": "^5.0.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "^22.20.7",
@@ -98,11 +98,11 @@
     "zod": "4.5.4"
   },
   "peerDependencies": {
-    "@antelopejs/interface-api": ">=0.3.0 <0.4.0",
-    "@antelopejs/interface-api-util": ">=0.3.0 <0.4.0",
-    "@antelopejs/interface-core": ">=0.5.1 <0.6.0",
-    "@antelopejs/interface-database": ">=0.4.1 <0.5.0",
-    "@antelopejs/interface-database-decorators": ">=0.5.0 <0.6.0"
+    "@antelopejs/interface-api": "~0.3.0",
+    "@antelopejs/interface-api-util": "~0.3.0",
+    "@antelopejs/interface-core": "~0.5.1",
+    "@antelopejs/interface-database": "~0.4.1",
+    "@antelopejs/interface-database-decorators": "~0.5.0"
   },
   "packageManager": "pnpm@10.34.9",
   "antelopeJs": {
