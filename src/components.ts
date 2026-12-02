@@ -165,7 +165,9 @@ export namespace Parameters {
       });
 
       assert(
-        !params.sortKey || meta.fields[params.sortKey]?.sortable,
+        !params.sortKey ||
+          (Object.hasOwn(meta.fields, params.sortKey) &&
+            meta.fields[params.sortKey].sortable),
         400,
         "Field is not sortable.",
       );

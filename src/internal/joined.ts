@@ -84,7 +84,8 @@ export function splitJoinedFields(
     } else if (
       hasComputedSort ||
       (sortField && names.includes(sortField)) ||
-      meta.fields[group.localKey]?.foreign
+      (Object.hasOwn(meta.fields, group.localKey) &&
+        meta.fields[group.localKey].foreign)
     ) {
       addAll(split.sort, names);
     }
