@@ -8,6 +8,7 @@ import type {
 import type { ValueProxy } from "@antelopejs/interface-database";
 import {
   fromDatabase,
+  getModifiedFields,
   lock,
   type OneWayModifier,
   toPlainData,
@@ -96,8 +97,34 @@ export function Lock(
 ) {
   for (const [modifier, field] of meta.modifierKeys.entries()) {
     const keyed: KeyedModifier = modifier;
-    lock(data, keyed, written, ...controllerField(obj, field));
+    const key = controllerField(obj, field);
+    if (key[0] === undefined) {
+      rejectUnkeyedWrite(data, keyed, written, field);
+    }
+    lock(data, keyed, written, ...key);
   }
+}
+
+/**
+ * Refuses with 400 a value written to a field of `modifier` while the
+ * controller holds no key for it: `ContainerModifier.lock` keeps the stored
+ * container then, so the value would be dropped while the route answers 200.
+ */
+function rejectUnkeyedWrite(
+  data: StoredRow,
+  modifier: KeyedModifier,
+  written: string[],
+  keyField: string,
+) {
+  const modified = new Set(getModifiedFields(data, modifier));
+  const field = written.find(
+    (name) => modified.has(name) && data[name] !== undefined,
+  );
+  assert(
+    field === undefined,
+    400,
+    `Field '${field}' is written without a ${modifier.name} key: send the request value the controller reads into '${keyField}', such as the x-content-language header.`,
+  );
 }
 
 export function Unlock(
