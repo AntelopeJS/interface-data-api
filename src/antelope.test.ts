@@ -1,7 +1,60 @@
 import { MongoMemoryServer } from "mongodb-memory-server-core";
-import { defineConfig } from "@antelopejs/interface-core/config";
+import {
+  defineConfig,
+  type ModuleSourcePackage,
+} from "@antelopejs/interface-core/config";
 
-let mongod: MongoMemoryServer;
+const TEST_DATABASE = "antelopejs_test";
+
+interface TestDatabase {
+  source: ModuleSourcePackage;
+  config: () => Promise<object>;
+}
+
+let mongod: MongoMemoryServer | undefined;
+
+const mongodb: TestDatabase = {
+  source: {
+    type: "package",
+    package: "@antelopejs/mongodb",
+    version: "1.8.15",
+  },
+  async config() {
+    if (process.env.MONGO_URL) {
+      return {
+        url: process.env.MONGO_URL,
+        database: process.env.MONGO_DATABASE ?? TEST_DATABASE,
+      };
+    }
+    mongod = await MongoMemoryServer.create();
+    return { url: mongod.getUri(), database: TEST_DATABASE };
+  },
+};
+
+const postgres: TestDatabase = {
+  source: {
+    type: "package",
+    package: "@antelopejs/postgres",
+    version: "0.4.8",
+  },
+  async config() {
+    return {
+      url:
+        process.env.PG_TEST_URL ??
+        `postgres://postgres:root@127.0.0.1:5432/${TEST_DATABASE}`,
+    };
+  },
+};
+
+function SelectedDatabase(name = "mongodb"): TestDatabase {
+  if (name === "mongodb") return mongodb;
+  if (name === "postgres") return postgres;
+  throw new Error(
+    `DATA_API_TEST_DATABASE must be mongodb or postgres, got ${name}`,
+  );
+}
+
+const database = SelectedDatabase(process.env.DATA_API_TEST_DATABASE);
 
 export default defineConfig({
   name: "interface-data-api-test",
@@ -11,16 +64,10 @@ export default defineConfig({
       source: { type: "local", path: "." },
       importOverrides: {
         "@antelopejs/interface-api": "api",
-        "@antelopejs/interface-database": "mongodb",
+        "@antelopejs/interface-database": "database",
       },
     },
-    mongodb: {
-      source: {
-        type: "package",
-        package: "@antelopejs/mongodb",
-        version: "1.8.15",
-      },
-    },
+    database: { source: database.source },
     api: {
       source: { type: "local", path: "node_modules/@antelopejs/api" },
       config: {
@@ -32,17 +79,10 @@ export default defineConfig({
   test: {
     folder: "dist/tests",
     async setup() {
-      mongod = await MongoMemoryServer.create();
-      return {
-        modules: {
-          mongodb: {
-            config: { url: mongod.getUri(), database: "antelopejs_test" },
-          },
-        },
-      };
+      return { modules: { database: { config: await database.config() } } };
     },
     async cleanup() {
-      await mongod.stop();
+      await mongod?.stop();
     },
   },
 });

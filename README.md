@@ -145,6 +145,7 @@ Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you open a pull request. Run th
 ```bash
 pnpm install
 pnpm lint
+docker compose -f .github/compose.yml up -d --wait postgres
 pnpm test
 ```
 

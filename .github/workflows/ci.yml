@@ -26,6 +26,18 @@ jobs:
         README.md
         docs
       docs-typescript-project: docs/tsconfig.json
+      services-compose-file: .github/compose.yml
+      setup-commands: |
+        if [[ "$RUNNER_OS" == Windows ]]; then
+          pg_bin=$(cygpath -u "$PGBIN")
+          pg_data="$RUNNER_TEMP/pgdata"
+          printf root > "$RUNNER_TEMP/pgpass"
+          "$pg_bin/initdb" -D "$pg_data" -U postgres -A scram-sha-256 --pwfile="$RUNNER_TEMP/pgpass" -E UTF8 --locale=C > /dev/null
+          "$pg_bin/pg_ctl" start -D "$pg_data" -w -s -l "$RUNNER_TEMP/postgres.log" -o "-c fsync=off" || { cat "$RUNNER_TEMP/postgres.log"; exit 1; }
+          PGPASSWORD=root "$pg_bin/createdb" -U postgres antelopejs_test
+        else
+          echo "MONGO_URL=mongodb://127.0.0.1:27017" >> "$GITHUB_ENV"
+        fi
       renovate-sync: false
       test-job: true
       affected-tests: true
