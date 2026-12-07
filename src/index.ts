@@ -309,7 +309,9 @@ export namespace DefaultRoutes {
 
     const model = Query.GetModel(this, meta);
 
-    const stored = await Query.Get(model.table, params.id, params.index).run();
+    const stored = model.constructor.fromDatabase(
+      await Query.Get(model.table, params.id, params.index).run(),
+    );
     assert(stored, 404, "Not Found");
     const { _id: primaryKey } = stored;
     assert(isString(primaryKey), 500, "Stored row has no primary key");
