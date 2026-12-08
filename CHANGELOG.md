@@ -1,5 +1,59 @@
 # Changelog
 
+## v0.8.4
+
+[compare changes](https://github.com/AntelopeJS/interface-data-api/compare/v0.8.3...v0.8.4)
+
+### 🩹 Fixes
+
+- **lint:** Satisfy antelopejs(no-inherited-key-lookup) ([#184](https://github.com/AntelopeJS/interface-data-api/pull/184))
+- Promote work/2026-12-06-fix-the-bugs-and-gaps-found-in-the-2026-93556d1c to main ([#192](https://github.com/AntelopeJS/interface-data-api/pull/192))
+- **edit:** Read the stored row through fromDatabase so a null column cannot shadow a Localized accessor ([#194](https://github.com/AntelopeJS/interface-data-api/pull/194))
+- **deps:** Depend on the stable @antelopejs/interface-database-decorators
+
+### 📖 Documentation
+
+- Describe isDataAPIMeta in the data controller docs and skill ([#180](https://github.com/AntelopeJS/interface-data-api/pull/180))
+
+### 📦 Build
+
+- Adopt tooling-configs 0.10.7 and pnpm 10.34.9 with a 24h release age ([#159](https://github.com/AntelopeJS/interface-data-api/pull/159))
+- **deps:** Update @antelopejs/api to 1.7.9 and interface-api to 0.3.5 ([#162](https://github.com/AntelopeJS/interface-data-api/pull/162))
+- **ci:** Adopt tooling-configs 0.10.12 and run its sync ([#163](https://github.com/AntelopeJS/interface-data-api/pull/163))
+- **deps:** Update the AntelopeJS module locks ([#166](https://github.com/AntelopeJS/interface-data-api/pull/166))
+- **deps:** Update @antelopejs/tooling-configs to 0.10.14 ([#167](https://github.com/AntelopeJS/interface-data-api/pull/167))
+- **deps:** Update tooling-configs to 0.10.15 and run its sync ([#168](https://github.com/AntelopeJS/interface-data-api/pull/168))
+- **deps:** Update the AntelopeJS module locks ([#170](https://github.com/AntelopeJS/interface-data-api/pull/170))
+- **deps:** Update the AntelopeJS module locks ([#173](https://github.com/AntelopeJS/interface-data-api/pull/173))
+- **deps:** Update tooling-configs to 0.10.18 and satisfy its lint rules ([#174](https://github.com/AntelopeJS/interface-data-api/pull/174))
+- **deps:** Update the AntelopeJS module locks ([#179](https://github.com/AntelopeJS/interface-data-api/pull/179))
+- **deps:** Update the AntelopeJS module locks ([#183](https://github.com/AntelopeJS/interface-data-api/pull/183))
+- **deps:** Update the AntelopeJS module locks ([#185](https://github.com/AntelopeJS/interface-data-api/pull/185))
+- **deps:** Update the AntelopeJS module locks ([#189](https://github.com/AntelopeJS/interface-data-api/pull/189))
+- **deps:** Update the AntelopeJS module locks ([#190](https://github.com/AntelopeJS/interface-data-api/pull/190))
+- **deps:** Update the AntelopeJS module locks ([#193](https://github.com/AntelopeJS/interface-data-api/pull/193))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/core to v1.24.8 ([#161](https://github.com/AntelopeJS/interface-data-api/pull/161))
+- **deps:** Update antelopejs packages ([#164](https://github.com/AntelopeJS/interface-data-api/pull/164))
+- **deps:** Update dependency @types/node to ^22.20.7 ([#172](https://github.com/AntelopeJS/interface-data-api/pull/172))
+- **deps:** Update dependency @antelopejs/core to ~1.25.0 ([#171](https://github.com/AntelopeJS/interface-data-api/pull/171))
+- **deps:** Update dependency @types/chai to v5 ([#175](https://github.com/AntelopeJS/interface-data-api/pull/175))
+- **deps:** Update dependency chai to v6 ([#176](https://github.com/AntelopeJS/interface-data-api/pull/176))
+- **deps:** Update dependency release-it to v21 ([#178](https://github.com/AntelopeJS/interface-data-api/pull/178))
+- **deps:** Update dependency mongodb-memory-server-core to v11 ([#177](https://github.com/AntelopeJS/interface-data-api/pull/177))
+- **deps:** Update dependency @antelopejs/core to v1.25.2 ([#181](https://github.com/AntelopeJS/interface-data-api/pull/181))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.19 ([#182](https://github.com/AntelopeJS/interface-data-api/pull/182))
+- **deps:** Update antelopejs packages ([#186](https://github.com/AntelopeJS/interface-data-api/pull/186))
+- **deps:** Update antelopejs tooling configs ([#187](https://github.com/AntelopeJS/interface-data-api/pull/187))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.22 ([#188](https://github.com/AntelopeJS/interface-data-api/pull/188))
+- Promote work/2026-12-07-dms-doctor-and-testing-skills-a-doctor-b427660e to main ([#196](https://github.com/AntelopeJS/interface-data-api/pull/196))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.8.3
 
 [compare changes](https://github.com/AntelopeJS/interface-data-api/compare/v0.8.2...v0.8.3)

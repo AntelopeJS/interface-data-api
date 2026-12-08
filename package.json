@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/interface-data-api",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "description": "AntelopeJS interface that generates CRUD REST endpoints from database tables, with access rules, validation and pagination",
   "keywords": [
     "antelopejs",
@@ -78,7 +78,7 @@
     "@antelopejs/interface-api-util": "~0.3.0",
     "@antelopejs/interface-core": "~0.5.1",
     "@antelopejs/interface-database": "~0.4.1",
-    "@antelopejs/interface-database-decorators": "0.5.5-next.168.ga48e571",
+    "@antelopejs/interface-database-decorators": "~0.5.5",
     "@antelopejs/tooling-configs": "~0.10.18",
     "@types/chai": "^5.0.0",
     "@types/mocha": "^10.0.10",
