@@ -17,7 +17,7 @@ const mongodb: TestDatabase = {
   source: {
     type: "package",
     package: "@antelopejs/mongodb",
-    version: "1.8.15",
+    version: "1.9.1",
   },
   async config() {
     if (process.env.MONGO_URL) {
@@ -35,7 +35,7 @@ const postgres: TestDatabase = {
   source: {
     type: "package",
     package: "@antelopejs/postgres",
-    version: "0.4.8",
+    version: "0.4.9",
   },
   async config() {
     return {
