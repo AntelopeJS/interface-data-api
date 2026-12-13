@@ -18,8 +18,8 @@ importers:
         specifier: ~0.4.0
         version: 0.4.0(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util':
-        specifier: ~0.3.0
-        version: 0.3.3(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
+        specifier: 0.3.5-next.106.g7f801c4
+        version: 0.3.5-next.106.g7f801c4(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core':
         specifier: ~0.5.1
         version: 0.5.4
@@ -109,6 +109,12 @@ packages:
     peerDependencies:
       '@antelopejs/interface-api': '>=0.3.3 <0.4.0'
       '@antelopejs/interface-core': '>=0.5.1 <0.6.0'
+
+  '@antelopejs/interface-api-util@0.3.5-next.106.g7f801c4':
+    resolution: {integrity: sha512-zFUrr1ks1m9xJiY897ipSIzz3lbX+FW8xhN/fGX+c/ogqUhjE1sS0UoyBkSJ+t8HpNzLP5K82jOFmgITI4qdww==}
+    peerDependencies:
+      '@antelopejs/interface-api': ~0.4.0
+      '@antelopejs/interface-core': ~0.5.1
 
   '@antelopejs/interface-api@0.3.5':
     resolution: {integrity: sha512-t7seagrP7wxr+bWe0+wTmOftVHtmByXhgKj3bSWaCOGGrM0nhg0bxx+dHfLOXC6gpta9NWcM+DqO+T9+KXrhDg==}
@@ -2671,7 +2677,7 @@ snapshots:
       '@antelopejs/interface-api': 0.3.5(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)':
+  '@antelopejs/interface-api-util@0.3.5-next.106.g7f801c4(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-api': 0.4.0(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
