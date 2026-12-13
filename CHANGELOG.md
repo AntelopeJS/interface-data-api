@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.9.0
+
+[compare changes](https://github.com/AntelopeJS/interface-data-api/compare/v0.8.4...v0.9.0)
+
+### 🩹 Fixes
+
+- **deps:** Dms, dms-frontend and api ready to release together on… ([#202](https://github.com/AntelopeJS/interface-data-api/pull/202))
+- **deps:** Dms, dms-frontend and api ready to release together on… ([#204](https://github.com/AntelopeJS/interface-data-api/pull/204))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.11.0 ([#198](https://github.com/AntelopeJS/interface-data-api/pull/198))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.8 ([#199](https://github.com/AntelopeJS/interface-data-api/pull/199))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.8.4
 
 [compare changes](https://github.com/AntelopeJS/interface-data-api/compare/v0.8.3...v0.8.4)
