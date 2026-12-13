@@ -128,13 +128,13 @@ The package declares these `@antelopejs/*` peer dependencies.
 
 <!-- antelopejs-docs-compat:start -->
 
-| Package                                     | Supported | Tested with |
-| ------------------------------------------- | --------- | ----------- |
-| `@antelopejs/interface-api`                 | `~0.3.0`  | `0.3.5`     |
-| `@antelopejs/interface-api-util`            | `~0.3.0`  | `0.3.3`     |
-| `@antelopejs/interface-core`                | `~0.5.1`  | `0.5.4`     |
-| `@antelopejs/interface-database`            | `~0.4.1`  | `0.4.5`     |
-| `@antelopejs/interface-database-decorators` | `~0.5.0`  | `0.5.5`     |
+| Package                                     | Supported                 | Tested with               |
+| ------------------------------------------- | ------------------------- | ------------------------- |
+| `@antelopejs/interface-api`                 | `~0.4.0`                  | `0.4.0`                   |
+| `@antelopejs/interface-api-util`            | `0.3.5-next.106.g7f801c4` | `0.3.5-next.106.g7f801c4` |
+| `@antelopejs/interface-core`                | `~0.5.1`                  | `0.5.4`                   |
+| `@antelopejs/interface-database`            | `~0.4.1`                  | `0.4.5`                   |
+| `@antelopejs/interface-database-decorators` | `0.5.6-next.179.g98af44a` | `0.5.6-next.179.g98af44a` |
 
 <!-- antelopejs-docs-compat:end -->
 
