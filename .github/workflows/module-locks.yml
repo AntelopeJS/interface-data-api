@@ -18,6 +18,9 @@ jobs:
     uses: AntelopeJS/.github/.github/workflows/module-locks-refresh.yml@v2
     with:
       projects: ""
+      setup-commands: |
+        docker compose -f .github/compose.yml up -d --wait
+        echo "MONGO_URL=mongodb://127.0.0.1:27017" >> "$GITHUB_ENV"
       commands: |
         rm -rf antelope-lock
         pnpm test
