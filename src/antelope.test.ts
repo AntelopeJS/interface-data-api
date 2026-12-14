@@ -17,7 +17,7 @@ const mongodb: TestDatabase = {
   source: {
     type: "package",
     package: "@antelopejs/mongodb",
-    version: "1.8.15",
+    version: "1.9.1",
   },
   async config() {
     if (process.env.MONGO_URL) {
