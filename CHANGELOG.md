@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.9.2
+
+[compare changes](https://github.com/AntelopeJS/interface-data-api/compare/v0.9.1...v0.9.2)
+
+### 🚀 Enhancements
+
+- **validation:** Mockup UX rework in dms: side panels with a rail that… ([#209](https://github.com/AntelopeJS/interface-data-api/pull/209))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.9.1
 
 [compare changes](https://github.com/AntelopeJS/interface-data-api/compare/v0.9.0...v0.9.1)
