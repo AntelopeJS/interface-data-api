@@ -3,7 +3,6 @@ import { getMetadata } from "@antelopejs/interface-database-decorators/common";
 import { MakeParameterAndPropertyDecorator } from "@antelopejs/interface-core/decorators";
 import {
   type computeParameter,
-  HTTPResult,
   type RequestContext,
   SetParameterProvider,
 } from "@antelopejs/interface-api";
@@ -23,8 +22,6 @@ import {
   type DataControllerInstance,
   type FieldFilter,
   type FieldValues,
-  type FieldParseResult,
-  type FieldValidationResult,
   type FieldValidator,
   GetDataControllerMeta,
   type StoredRow,
@@ -509,16 +506,14 @@ export namespace Validation {
   /**
    * The body of a 400 refusing some fields of a request body: what went
    * wrong (`code`) and the fields concerned, for the client to word it and
-   * show it under each one.
+   * show it under each one. With {@link INVALID_FIELD_TYPES}, `messages` holds
+   * the `message` a validator failed with, keyed by field; a field whose
+   * validator gave none has no key.
    */
   export interface FieldsErrorBody {
     code: typeof MISSING_MANDATORY_FIELDS | typeof INVALID_FIELD_TYPES;
     fields: string[];
-  }
-
-  function rejectFields(code: FieldsErrorBody["code"], fields: string[]) {
-    if (fields.length === 0) return;
-    throw new HTTPResult(400, { code, fields } satisfies FieldsErrorBody);
+    messages?: Record<string, string>;
   }
 
   /**
@@ -540,15 +535,7 @@ export namespace Validation {
         ([name, field]) => field.mandatory?.has(type) && isMissing(obj, name),
       )
       .map(([name]) => name);
-    rejectFields(MISSING_MANDATORY_FIELDS, missing);
-  }
-
-  function toParseResult(
-    result: FieldValidationResult,
-    value: Parameters<FieldValidator>[0],
-  ): FieldParseResult {
-    if (result !== true && result !== false) return result;
-    return result ? { success: true, data: value } : { success: false };
+    validation.rejectFields(MISSING_MANDATORY_FIELDS, missing);
   }
 
   /**
@@ -556,7 +543,7 @@ export namespace Validation {
    * a multi reference field whose value, once parsed, is anything but an array
    * or `null`. A rejection carries a {@link FieldsErrorBody} of
    * {@link INVALID_FIELD_TYPES}. Returns a copy of `obj` where each validated field holds
-   * the value its validator parsed (see {@link FieldValidationResult}).
+   * the value its validator parsed.
    */
   export async function ValidateTypes(
     meta: DataAPIMeta,
@@ -564,10 +551,11 @@ export namespace Validation {
   ): Promise<RequestBody> {
     const parsed = { ...obj };
     const invalid: string[] = [];
+    const messages: Record<string, string> = {};
     for (const [name, field] of Object.entries(meta.fields)) {
       if (!Object.hasOwn(obj, name)) continue;
       const result = field.validator
-        ? toParseResult(await field.validator(obj[name]), obj[name])
+        ? validation.toParseResult(await field.validator(obj[name]), obj[name])
         : { success: true as const, data: obj[name] };
       if (
         result.success &&
@@ -576,9 +564,12 @@ export namespace Validation {
         parsed[name] = result.data;
       } else {
         invalid.push(name);
+        if (!result.success && result.message !== undefined) {
+          messages[name] = result.message;
+        }
       }
     }
-    rejectFields(INVALID_FIELD_TYPES, invalid);
+    validation.rejectFields(INVALID_FIELD_TYPES, invalid, messages);
     return parsed;
   }
 

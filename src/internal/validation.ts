@@ -1,5 +1,6 @@
 /** @internal @packageDocumentation */
 
+import { HTTPResult } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import type {
   Constructible,
@@ -22,7 +23,13 @@ import type {
   DataControllerInstance,
   StoredRow,
 } from "../metadata";
-import type { FieldData, StoredValue } from "./field-types";
+import type {
+  FieldData,
+  FieldParseResult,
+  FieldValidationResult,
+  FieldValue,
+  StoredValue,
+} from "./field-types";
 import { controllerField } from "./prototypes";
 import { isFieldValues, isObject, isWriteValue } from "./guards";
 
@@ -59,6 +66,31 @@ type WrittenBody = Validation.WrittenBody;
  * then finds nothing under the key.
  */
 type KeyedModifier = Constructible<OneWayModifier<any, [key: unknown]>>;
+
+/** Normalizes the outcome of a field validator to a parse result. */
+export function toParseResult(
+  result: FieldValidationResult,
+  value: FieldValue | undefined,
+): FieldParseResult {
+  if (result !== true && result !== false) return result;
+  return result ? { success: true, data: value } : { success: false };
+}
+
+/** Rejects with 400 and a {@link Validation.FieldsErrorBody} when `fields` is not empty. */
+export function rejectFields(
+  code: Validation.FieldsErrorBody["code"],
+  fields: string[],
+  messages: Record<string, string> = {},
+) {
+  if (fields.length === 0) return;
+  const hasMessages = Object.keys(messages).length > 0;
+  throw new HTTPResult(
+    400,
+    (hasMessages
+      ? { code, fields, messages }
+      : { code, fields }) satisfies Validation.FieldsErrorBody,
+  );
+}
 
 /**
  * Whether `value` is written to a multi reference field and is neither an
