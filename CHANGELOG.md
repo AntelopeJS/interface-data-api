@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.9.1
+
+[compare changes](https://github.com/AntelopeJS/interface-data-api/compare/v0.9.0...v0.9.1)
+
+### 🩹 Fixes
+
+- **ci:** Start the test databases in the module locks refresh ([#205](https://github.com/AntelopeJS/interface-data-api/pull/205))
+- **deps:** Test on @antelopejs/mongodb 1.9.1 (mongodb 7.10.0) ([#207](https://github.com/AntelopeJS/interface-data-api/pull/207))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#206](https://github.com/AntelopeJS/interface-data-api/pull/206))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.9.0
 
 [compare changes](https://github.com/AntelopeJS/interface-data-api/compare/v0.8.4...v0.9.0)
