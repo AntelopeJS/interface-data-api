@@ -31,7 +31,7 @@ import {
   getSchemaInstance,
   newRequest,
 } from "../utils";
-import { isString } from "../../internal/guards";
+import { isNumber, isString } from "../../internal/guards";
 
 const currentTestName = path
   .basename(__filename)
@@ -53,6 +53,9 @@ class Event extends Table {
 
   @Field("string")
   declare code: string;
+
+  @Field("number")
+  declare age: number;
 }
 class EventModel extends BasicDataModel(Event, eventTableName) {}
 
@@ -70,6 +73,11 @@ const normalizeCode: FieldValidator = async (value) => {
   return { success: true, data: value.trim().toUpperCase() };
 };
 
+const requireAdult: FieldValidator = (value) =>
+  isNumber(value) && value >= 18
+    ? true
+    : { success: false, message: "Must be an adult" };
+
 describe("Field Validator parsed value", () => {
   it("writes the parsed value on new", async () =>
     await expectWritesParsedValueOnNew());
@@ -79,6 +87,8 @@ describe("Field Validator parsed value", () => {
     await expectWritesAsyncParsedValue());
   it("rejects a failed parse with the invalid field message", async () =>
     await expectRejectsFailedParse());
+  it("returns the failure message under the field name", async () =>
+    await expectRejectsWithMessage());
 });
 
 async function _dropEventTable() {
@@ -111,6 +121,10 @@ async function _createDataController(testName: string, event?: Partial<Event>) {
     @Access(AccessMode.ReadWrite)
     @Validator(normalizeCode)
     declare code: string;
+
+    @Access(AccessMode.ReadWrite)
+    @Validator(requireAdult)
+    declare age: number;
   }
   await RegisterSchema(schemaName);
   await _dropEventTable();
@@ -182,5 +196,21 @@ async function expectRejectsFailedParse() {
   expect(await response.json()).to.deep.equal({
     code: Validation.INVALID_FIELD_TYPES,
     fields: ["startsAt"],
+  });
+}
+
+async function expectRejectsWithMessage() {
+  await _createDataController(getFunctionName());
+
+  const response = await newRequest(getFunctionName(), {
+    name: "Launch",
+    startsAt: "not-a-date",
+    age: 12,
+  });
+  expect(response.status).to.equal(400);
+  expect(await response.json()).to.deep.equal({
+    code: Validation.INVALID_FIELD_TYPES,
+    fields: ["startsAt", "age"],
+    messages: { age: "Must be an adult" },
   });
 }

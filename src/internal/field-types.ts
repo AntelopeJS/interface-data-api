@@ -72,6 +72,8 @@ export interface FieldParseSuccess {
 /** Parse outcome rejecting the field value. */
 export interface FieldParseFailure {
   success: false;
+  /** Why the value was refused; the 400 body carries it under the field's name. */
+  message?: string;
 }
 
 /** Parse outcome of a field value, shaped like the result of zod's `safeParse`. */
