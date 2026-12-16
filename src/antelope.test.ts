@@ -35,7 +35,7 @@ const postgres: TestDatabase = {
   source: {
     type: "package",
     package: "@antelopejs/postgres",
-    version: "0.4.8",
+    version: "0.4.10",
   },
   async config() {
     return {
