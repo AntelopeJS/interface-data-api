@@ -59,7 +59,7 @@
     "prepack": "pnpm run build",
     "release": "pnpm run typecheck && pnpm run lint && pnpm run prepack && release-it",
     "test": "pnpm run build && ajs module test . --timeout 30000 && pnpm run test:postgres && pnpm run test:rethinkdb",
-    "test:postgres": "DATA_API_TEST_DATABASE=postgres ajs module test . --timeout 30000 -f dist/tests/components/localized_null_column.test.js -f dist/tests/components/list_paging.test.js",
+    "test:postgres": "DATA_API_TEST_DATABASE=postgres ajs module test . --timeout 30000 -f dist/tests/components/localized_null_column.test.js",
     "test:rethinkdb": "DATA_API_TEST_DATABASE=rethinkdb ajs module test . --timeout 30000 -f dist/tests/components/list_paging.test.js",
     "format:check": "oxfmt --check .",
     "knip": "knip",
