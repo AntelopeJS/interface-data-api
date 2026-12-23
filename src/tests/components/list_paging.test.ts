@@ -2,7 +2,6 @@ import path from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
 import { Controller } from "@antelopejs/interface-api";
-import { Schema } from "@antelopejs/interface-database";
 import {
   DataController,
   DefaultRoutes,
@@ -94,7 +93,6 @@ const ticketListSchema = z.looseObject({
 describe("Paging through a list whose rows share the sorted value", () => {
   before(async () => {
     await RegisterSchema(schemaName);
-    await Schema.get(schemaName)?.createInstance().run();
   });
 
   for (const sortKey of ["status", "queue", "label"]) {
