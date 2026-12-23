@@ -35,6 +35,18 @@ jobs:
           "$pg_bin/initdb" -D "$pg_data" -U postgres -A scram-sha-256 --pwfile="$RUNNER_TEMP/pgpass" -E UTF8 --locale=C > /dev/null
           "$pg_bin/pg_ctl" start -D "$pg_data" -w -s -l "$RUNNER_TEMP/postgres.log" -o "-c fsync=off" || { cat "$RUNNER_TEMP/postgres.log"; exit 1; }
           PGPASSWORD=root "$pg_bin/createdb" -U postgres antelopejs_test
+          cd "$RUNNER_TEMP"
+          curl -sSfLO https://download.rethinkdb.com/repository/raw/windows/rethinkdb-2.4.4.zip
+          echo "dbc33855ac5d2a983f2e8f617cddfa3a8b7305c62dff84ff6127d0e2885835ee  rethinkdb-2.4.4.zip" | sha256sum -c --quiet
+          powershell -NoProfile -Command "Expand-Archive -Path rethinkdb-2.4.4.zip -DestinationPath ."
+          nohup rethinkdb-2.4.4/rethinkdb.exe --directory rethinkdb-data --bind 127.0.0.1 --no-http-admin > rethinkdb.log 2>&1 &
+          for _ in $(seq 300); do
+            if (: > /dev/tcp/127.0.0.1/28015) 2> /dev/null; then exit 0; fi
+            sleep 0.2
+          done
+          cat rethinkdb.log
+          echo "::error::RethinkDB did not listen on 127.0.0.1:28015 within 60 seconds."
+          exit 1
         else
           echo "MONGO_URL=mongodb://127.0.0.1:27017" >> "$GITHUB_ENV"
         fi

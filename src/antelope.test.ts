@@ -46,11 +46,34 @@ const postgres: TestDatabase = {
   },
 };
 
+const rethinkdb: TestDatabase = {
+  source: {
+    type: "package",
+    package: "@antelopejs/rethinkdb",
+    version: "1.10.11",
+  },
+  async config() {
+    return {
+      pool: {
+        pool: true,
+        cursor: false,
+        silent: true,
+        user: "admin",
+        password: "",
+        discovery: false,
+        host: "127.0.0.1",
+        port: 28015,
+      },
+    };
+  },
+};
+
 function SelectedDatabase(name = "mongodb"): TestDatabase {
   if (name === "mongodb") return mongodb;
   if (name === "postgres") return postgres;
+  if (name === "rethinkdb") return rethinkdb;
   throw new Error(
-    `DATA_API_TEST_DATABASE must be mongodb or postgres, got ${name}`,
+    `DATA_API_TEST_DATABASE must be mongodb, postgres or rethinkdb, got ${name}`,
   );
 }
 
