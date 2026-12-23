@@ -234,14 +234,13 @@ export function List<T extends Record<string, any>>(
   });
   const plan = sortPlan(meta, sorting);
   const { sortField, shouldSort, isModifiedSort } = plan;
-  let tmpRequest = orderedByIndex(filtering.stream, plan, sorting);
-  if (filterList.length > 0) {
-    tmpRequest = filterList.reduce((req, [name, filter]) => {
+  const filtered = (stream: Stream<T>) =>
+    filterList.reduce((req, [name, filter]) => {
       const fieldFilter = filters?.[name];
       if (!fieldFilter || name === indexFilter) return req;
       return FilterValuesOf(fieldFilter).reduce(
-        (filtered, [value, mode]) =>
-          filtered.filter((row) =>
+        (rows, [value, mode]) =>
+          rows.filter((row) =>
             filter(
               Object.assign(reqCtx, { this: obj }),
               UnlockRequest(obj, meta, row, name),
@@ -253,9 +252,9 @@ export function List<T extends Record<string, any>>(
           ),
         req,
       );
-    }, tmpRequest);
-  }
-  const total = tmpRequest.count();
+    }, stream);
+  const total = filtered(filtering.stream).count();
+  let tmpRequest = filtered(orderedByIndex(filtering.stream, plan, sorting));
   tmpRequest = materializeSortFields(tmpRequest, sortField, {
     db,
     meta,
