@@ -91,8 +91,8 @@
     "knip": "^6.34.0",
     "lefthook": "^2.2.2",
     "mongodb-memory-server-core": "^11.0.0",
-    "oxfmt": "^0.81.0",
-    "oxlint": "1.96.0",
+    "oxfmt": "^0.84.0",
+    "oxlint": "1.99.0",
     "oxlint-tsgolint": "^7.0.2001",
     "release-it": "^21.0.0",
     "release-it-changelogen": "^0.1.0",
@@ -106,6 +106,9 @@
     "@antelopejs/interface-core": "~0.5.1",
     "@antelopejs/interface-database": "~0.4.1",
     "@antelopejs/interface-database-decorators": "~0.6.0"
+  },
+  "engines": {
+    "node": ">=24"
   },
   "packageManager": "pnpm@10.34.9",
   "antelopeJs": {
