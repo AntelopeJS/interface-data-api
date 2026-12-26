@@ -4,6 +4,10 @@
 
 [compare changes](https://github.com/AntelopeJS/interface-data-api/compare/v0.9.2...v0.9.3)
 
+### ⚠️ Upgrade notes
+
+- The `new` and `edit` routes built from `DefaultRoutes` now answer `415` to a request that does not declare its body as JSON. Send `Content-Type: application/json`, or an `application/*+json` type. `curl -d`, `fetch` with a string or Buffer body, and `axios` with a string body do not declare it on their own.
+
 ### 🚀 Enhancements
 
 - **routes:** Require a JSON content type on new and edit ([#229](https://github.com/AntelopeJS/interface-data-api/pull/229))
