@@ -1,5 +1,45 @@
 # Changelog
 
+## v0.9.3
+
+[compare changes](https://github.com/AntelopeJS/interface-data-api/compare/v0.9.2...v0.9.3)
+
+### 🚀 Enhancements
+
+- **routes:** Require a JSON content type on new and edit ([#229](https://github.com/AntelopeJS/interface-data-api/pull/229))
+
+### 🔥 Performance
+
+- **list:** Count the rows without sorting them, and test paging through tied rows ([#223](https://github.com/AntelopeJS/interface-data-api/pull/223))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#210](https://github.com/AntelopeJS/interface-data-api/pull/210))
+- **deps:** Update the AntelopeJS module locks ([#212](https://github.com/AntelopeJS/interface-data-api/pull/212))
+- **deps:** Update the AntelopeJS module locks ([#213](https://github.com/AntelopeJS/interface-data-api/pull/213))
+- **deps:** Update the AntelopeJS module locks ([#214](https://github.com/AntelopeJS/interface-data-api/pull/214))
+- **deps:** Update the AntelopeJS module locks ([#215](https://github.com/AntelopeJS/interface-data-api/pull/215))
+- **deps:** Update the AntelopeJS module locks ([#217](https://github.com/AntelopeJS/interface-data-api/pull/217))
+- **deps:** Update the AntelopeJS module locks ([#218](https://github.com/AntelopeJS/interface-data-api/pull/218))
+- **deps:** Update the AntelopeJS module locks ([#220](https://github.com/AntelopeJS/interface-data-api/pull/220))
+- **deps:** Update the AntelopeJS module locks ([#222](https://github.com/AntelopeJS/interface-data-api/pull/222))
+- **deps:** Update the AntelopeJS module locks ([#225](https://github.com/AntelopeJS/interface-data-api/pull/225))
+- **deps:** Update the AntelopeJS module locks ([#227](https://github.com/AntelopeJS/interface-data-api/pull/227))
+- **deps:** Update the AntelopeJS module locks ([#228](https://github.com/AntelopeJS/interface-data-api/pull/228))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/postgres to v0.4.10 ([#211](https://github.com/AntelopeJS/interface-data-api/pull/211))
+- **deps:** Update dependency @antelopejs/api to v1.8.1 ([#216](https://github.com/AntelopeJS/interface-data-api/pull/216))
+- **deps:** Update antelopejs packages ([#219](https://github.com/AntelopeJS/interface-data-api/pull/219))
+- **deps:** Update antelopejs packages ([#221](https://github.com/AntelopeJS/interface-data-api/pull/221))
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.12.0 ([#224](https://github.com/AntelopeJS/interface-data-api/pull/224))
+- **deps:** Update antelopejs packages ([#226](https://github.com/AntelopeJS/interface-data-api/pull/226))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.9.2
 
 [compare changes](https://github.com/AntelopeJS/interface-data-api/compare/v0.9.1...v0.9.2)
