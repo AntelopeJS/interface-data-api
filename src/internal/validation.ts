@@ -1,7 +1,12 @@
 /** @internal @packageDocumentation */
 
-import { HTTPResult } from "@antelopejs/interface-api";
+import {
+  HTTPResult,
+  ReadBody,
+  SetParameterProvider,
+} from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
+import { MakeParameterDecorator } from "@antelopejs/interface-core/decorators";
 import type {
   Constructible,
   PlainRow,
@@ -34,6 +39,9 @@ import { controllerField } from "./prototypes";
 import { isFieldValues, isObject, isWriteValue } from "./guards";
 
 type RequestBody = Validation.RequestBody;
+
+/** `application/json` or `application/<name>+json`, with or without parameters. */
+const JSON_CONTENT_TYPE = /^application\/(?:[\w!#$&^.+-]+\+)?json\s*(?:;|$)/i;
 
 /**
  * The fields `keys` of a related row, refused with 500 when one holds a value
@@ -107,6 +115,21 @@ export function isMultiReferenceMisuse(
     !Array.isArray(value)
   );
 }
+
+/**
+ * Provides the raw body of a request that declares it as JSON, and answers
+ * 415 to any other before the handler runs.
+ */
+export const RawJSONBody = MakeParameterDecorator((target, key, index) =>
+  SetParameterProvider(target, key, index, async (context) => {
+    assert(
+      JSON_CONTENT_TYPE.test(context.rawRequest.headers["content-type"] ?? ""),
+      415,
+      "The request body must be sent as application/json.",
+    );
+    return ReadBody(context);
+  }),
+);
 
 export function ParseBody(body: WrittenBody): RequestBody {
   let data: unknown = body;

@@ -15,7 +15,6 @@ import {
   Context,
   type ControllerClass,
   ControllerMeta,
-  RawBody,
   RegisterRoute,
   type RequestContext,
   Route,
@@ -27,6 +26,7 @@ import { Parameters, Query, Validation } from "./components";
 import { isString, isWriteDocument, isWriteValue } from "./internal/guards";
 import { prototypeOf } from "./internal/prototypes";
 import { ReadProperties as readProperties } from "./internal/read-properties";
+import { RawJSONBody } from "./internal/validation";
 import {
   DataAPIMeta,
   type DataControllerCallback,
@@ -395,7 +395,8 @@ export namespace DefaultRoutes {
   };
   /**
    * Answers the created row with its `_id`, even when `get` does not read
-   * `_id`: the caller needs it to name the row it created.
+   * `_id`: the caller needs it to name the row it created. `New` and
+   * {@link Edit} answer 415 to a body whose content type is not JSON.
    */
   export const New: DataControllerCallback<
     Parameters.NewParameters,
@@ -403,7 +404,7 @@ export namespace DefaultRoutes {
     [RequestContext, Parameters.NewParameters, Validation.WrittenBody]
   > = {
     func: newRow,
-    args: [Context(), Parameters.New(), RawBody()],
+    args: [Context(), Parameters.New(), RawJSONBody()],
     method: "post",
   };
   export const Edit: DataControllerCallback<
@@ -412,7 +413,7 @@ export namespace DefaultRoutes {
     [RequestContext, Parameters.EditParameters, Validation.WrittenBody]
   > = {
     func: editRow,
-    args: [Context(), Parameters.Edit(), RawBody()],
+    args: [Context(), Parameters.Edit(), RawJSONBody()],
     method: "put",
   };
   export const Delete: DataControllerCallback<
