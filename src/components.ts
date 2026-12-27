@@ -168,6 +168,7 @@ export namespace Parameters {
         400,
         "Field is not sortable.",
       );
+      extractors.assertPageBounds(params.limit, params.offset);
       params.limit = params.limit
         ? Math.min(params.limit, params.maxPage ?? 100)
         : params.maxPage;

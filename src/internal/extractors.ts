@@ -1,6 +1,7 @@
 /** @internal @packageDocumentation */
 
 import type { RequestContext } from "@antelopejs/interface-api";
+import { assert } from "@antelopejs/interface-api-util";
 
 import type { DataAPIMeta } from "../metadata";
 
@@ -52,3 +53,14 @@ export const FromSearch = {
   bools: allFromSearch(toBool),
   strings: allFromSearch(toText),
 };
+
+/** Refuses with 400 a page bound no database reads. */
+export function assertPageBounds(...bounds: (number | undefined)[]) {
+  assert(
+    bounds.every(
+      (bound) => !bound || (Number.isSafeInteger(bound) && bound > 0),
+    ),
+    400,
+    "limit and offset must be whole numbers, zero or more.",
+  );
+}
