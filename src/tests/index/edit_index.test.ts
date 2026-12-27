@@ -59,6 +59,7 @@ function articles() {
 describe("Edit with the index option", () => {
   before(async () => {
     await RegisterSchema(SCHEMA);
+    await articles().delete().run();
     await articles()
       .insert([
         { _id: "a1", slug: "hello", title: "Old" },
