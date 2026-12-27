@@ -60,7 +60,7 @@ export function Foreign(
       }
       if (pluckField) {
         const extraKeys = hasTargetJoined
-          ? targetJoined.map((g) => g.localKey)
+          ? [otherKey, ...targetJoined.map((g) => g.localKey)]
           : multi
             ? [otherKey]
             : [];
@@ -78,6 +78,10 @@ export function Foreign(
       }
       if (hasTargetJoined) {
         query = applyForeignJoinedStream(db, query, name, targetJoined);
+      } else if (!multi) {
+        query = query.map((row) =>
+          row.merge({ [name]: row.key(name).default(null) }),
+        );
       }
     }
     return query;
@@ -170,7 +174,7 @@ function restoreMultiPositions(
  * (already plucked) local key, then merge it back into the relation object.
  * For an orphan foreign key the merge yields `{ [joined]: null }`: the
  * database DSL has no value-level conditional to null the relation here, so
- * {@link Validation.ClearInternal} normalizes it back to a null relation.
+ * {@link Validation.Unlock} normalizes it back to a null relation.
  */
 function applyForeignJoinedStream(
   db: SchemaInstance<any>,
