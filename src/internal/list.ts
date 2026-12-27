@@ -119,7 +119,8 @@ function indexedSource<T extends Record<string, any>>(
     return (
       fieldFilters.length === 1 &&
       fieldFilters[0][1] === "eq" &&
-      meta.fields[field]?.indexable
+      meta.fields[field]?.indexable &&
+      !isHeldByKeyedModifier(meta, field)
     );
   })?.[0];
   const indexName = indexed
