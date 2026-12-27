@@ -21,29 +21,13 @@ const FINDINGS: Record<Mode, Record<Configuration, Record_>> = {
       ComputedReadOnly: { cases: 200, shortest: "C { @Access(AccessMode.WriteOnly) @Computed(expr) declare a; set b(v) }" },
     },
     derived: {
-      ReadNoLeak: {
-        cases: 244,
-        shortest: "P { @Computed(expr) declare a } A extends P { declare a } B extends P { @Listable() declare a }",
-      },
       ReadComplete: {
-        cases: 202,
-        shortest: "P { @Computed(expr) declare a } A extends P { @Access(AccessMode.WriteOnly) declare a } B extends P { declare a }",
-      },
-      WriteGated: {
-        cases: 100,
-        shortest: "P { @Listable() declare a } A extends P { @Access(AccessMode.WriteOnly) declare a } B extends P { declare a }",
-      },
-      WriteComplete: {
-        cases: 184,
-        shortest: "P { @Access(AccessMode.WriteOnly) declare a } A extends P { @Computed(expr) declare a } B extends P { declare a }",
+        cases: 28,
+        shortest: "P { @Computed(expr) get a() / set a(v) } A extends P { get a() / set a(v) } B extends P { @Listable() get a() / set a(v) }",
       },
       ComputedReadOnly: {
         cases: 60,
         shortest: "P { @Computed(expr) declare a } A extends P { @Access(AccessMode.WriteOnly) declare a } B extends P { declare a }",
-      },
-      ListPluck: {
-        cases: 16,
-        shortest: 'P { @Listable() declare a } A extends P { @Joined({ table, localKey: "k", remoteField }) declare a } B extends P { @Listable() declare a }',
       },
     },
   },
@@ -59,29 +43,13 @@ const FINDINGS: Record<Mode, Record<Configuration, Record_>> = {
       },
     },
     derived: {
-      ReadNoLeak: {
-        cases: 2840,
-        shortest: "P { @Computed(expr) declare a } A extends P { declare a } B extends P { @Listable() declare a }",
-      },
       ReadComplete: {
-        cases: 2146,
-        shortest: "P { @Computed(expr) declare a } A extends P { @Access(AccessMode.WriteOnly) declare a } B extends P { declare a }",
-      },
-      WriteGated: {
-        cases: 1240,
-        shortest: "P { @Listable() declare a } A extends P { @Access(AccessMode.WriteOnly) declare a } B extends P { declare a }",
-      },
-      WriteComplete: {
-        cases: 1958,
-        shortest: "P { @Access(AccessMode.WriteOnly) declare a } A extends P { @Computed(expr) declare a } B extends P { declare a }",
+        cases: 234,
+        shortest: "P { get a() / set a(v) } A extends P { @Listable() @Computed(expr) get a() / set a(v) } B extends P { get a() / set a(v) }",
       },
       ComputedReadOnly: {
         cases: 1164,
         shortest: "P { declare a } A extends P { @Access(AccessMode.WriteOnly) @Computed(expr) declare a } B extends P { declare a }",
-      },
-      ListPluck: {
-        cases: 288,
-        shortest: 'P { @Listable() declare a } A extends P { @Joined({ table, localKey: "k", remoteField }) declare a } B extends P { @Listable() declare a }',
       },
     },
   },

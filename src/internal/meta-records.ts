@@ -14,6 +14,23 @@ export function merge<Value>(
   }
 }
 
+/**
+ * Copies into `dst` the fields of `src` it lacks. Each copy is its own object,
+ * down to its list modes, so a decorator on it leaves `src` as it was.
+ */
+export function inheritFields(
+  src: Record<string, FieldData>,
+  dst: Record<string, FieldData>,
+) {
+  for (const [name, field] of Object.entries(src)) {
+    if (Object.hasOwn(dst, name)) continue;
+    dst[name] = {
+      ...field,
+      listable: field.listable && { ...field.listable },
+    };
+  }
+}
+
 /** The entry `table` holds under `key` itself, not one it inherits. */
 export function ownEntry<Value>(
   table: Record<string, Value>,
