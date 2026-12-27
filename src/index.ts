@@ -24,7 +24,7 @@ import type { WriteDocument } from "@antelopejs/interface-database/common";
 
 import { Parameters, Query, Validation } from "./components";
 import { isString, isWriteDocument, isWriteValue } from "./internal/guards";
-import { changedFields } from "./internal/properties";
+import { changedFields, withoutReadOnly } from "./internal/properties";
 import { prototypeOf } from "./internal/prototypes";
 import { ReadProperties as readProperties } from "./internal/read-properties";
 import { RawJSONBody } from "./internal/validation";
@@ -281,7 +281,10 @@ export namespace DefaultRoutes {
     if (!params.noMandatory) {
       Validation.MandatoryFields(meta, data, "new");
     }
-    const parsed = await Validation.ValidateTypes(meta, data);
+    const parsed = await Validation.ValidateTypes(
+      meta,
+      withoutReadOnly(meta, data, "new"),
+    );
 
     const dbData = await Query.WriteProperties(this, meta, parsed, "new");
     Validation.Lock(this, meta, dbData);
@@ -302,7 +305,7 @@ export namespace DefaultRoutes {
   ) {
     const meta = GetDataControllerMeta(this);
 
-    const data = Validation.ParseBody(body);
+    const data = withoutReadOnly(meta, Validation.ParseBody(body), "edit");
     if (!params.noMandatory) {
       Validation.MandatoryFields(meta, data, "edit");
     }
