@@ -59,9 +59,9 @@ function addAll(target: Set<string>, names: string[]) {
  * left out so the list route can defer their lookups to the returned page.
  *
  * Computed expressions may read joined fields, so materializing a computed
- * field pulls every remaining joined group in with it. Groups whose local
- * key is also a foreign field must resolve before `Foreign` replaces the
- * key with the looked-up record.
+ * field pulls every remaining joined group in with it. A group read through
+ * a foreign key also resolves early when it holds the local key of another
+ * group, which may be materialized before the page.
  */
 export function splitJoinedFields(
   meta: DataAPIMeta,
@@ -77,14 +77,17 @@ export function splitJoinedFields(
   );
   const sortField = sorting?.[0];
   const hasComputedSort = !!sortField && !!meta.fields[sortField]?.computed;
-  for (const group of collectJoinedGroups(meta)) {
+  const groups = collectJoinedGroups(meta);
+  const localKeys = new Set(groups.map((group) => group.localKey));
+  for (const group of groups) {
     const names = group.fields.map((field) => field.name);
     if (hasComputedFilter || names.some((name) => filterNames.includes(name))) {
       addAll(split.filter, names);
     } else if (
       hasComputedSort ||
       (sortField && names.includes(sortField)) ||
-      (Object.hasOwn(meta.fields, group.localKey) &&
+      (names.some((name) => localKeys.has(name)) &&
+        Object.hasOwn(meta.fields, group.localKey) &&
         meta.fields[group.localKey].foreign)
     ) {
       addAll(split.sort, names);
