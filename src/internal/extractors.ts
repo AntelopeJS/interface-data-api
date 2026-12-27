@@ -1,8 +1,10 @@
 /** @internal @packageDocumentation */
 
 import type { RequestContext } from "@antelopejs/interface-api";
+import { assert } from "@antelopejs/interface-api-util";
 
 import type { DataAPIMeta } from "../metadata";
+import { isString } from "./guards";
 
 /**
  * Reads one field of a route's parameters from the request. `undefined` leaves
@@ -52,3 +54,29 @@ export const FromSearch = {
   bools: allFromSearch(toBool),
   strings: allFromSearch(toText),
 };
+
+/** Refuses with 400 a page bound no database reads. */
+export function assertPageBounds(...bounds: (number | undefined)[]) {
+  assert(
+    bounds.every(
+      (bound) => !bound || (Number.isSafeInteger(bound) && bound > 0),
+    ),
+    400,
+    "limit and offset must be whole numbers, zero or more.",
+  );
+}
+
+/** Refuses with 400 an id holding a null character, which PostgreSQL text cannot. */
+export function assertStorableIds(...ids: string[]) {
+  assert(
+    !ids.some((id) => id.includes("\0")),
+    400,
+    "The id holds a null character.",
+  );
+}
+
+/** Refuses with 400 a request that names no row, or one no database holds. */
+export function assertRowId(id: string | undefined) {
+  assert(id && isString(id), 400, "Missing id.");
+  assertStorableIds(id);
+}

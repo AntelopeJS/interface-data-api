@@ -119,8 +119,9 @@ This exposes `GET /tasks/get?id=`, `GET /tasks/list`, `POST /tasks/new`, `PUT /t
 - Fields with no decorator are invisible to the API — neither returned nor writable; visibility
   requires `@Access`. `@Optional()` only registers a field as not-mandatory (it does not expose it).
 - `list` responds `{ results, total, offset, limit }`. `limit` defaults to 10 and is capped at 100
-  (`maxPage`). Sorting uses `sortKey`/`sortDirection` query params and requires `@Sortable` on the
-  field (400 otherwise). List responses only include `@Listable` fields unless `noPluck` is set.
+  (`maxPage`); a negative `limit` or `offset` answers 400. Sorting uses
+  `sortKey`/`sortDirection` query params and requires `@Sortable` on the field (400 otherwise). List
+  responses only include `@Listable` fields unless `noPluck` is set.
 - Filters come from `filter_<name>=<mode>:<value>` query params (plain value means `eq`). `mode` is
   text: the default filter accepts `eq|ne|gt|ge|lt|le` and answers 400 for anything else (it compares
   the raw query-string value — pass a custom filter function to cast for numeric ranges), and a custom

@@ -30,7 +30,6 @@ import * as computed from "./internal/computed";
 import { copyFilter, parseFilter } from "./internal/filters";
 import * as foreign from "./internal/foreign";
 import * as extractors from "./internal/extractors";
-import { isString } from "./internal/guards";
 import * as joined from "./internal/joined";
 import * as list from "./internal/list";
 import * as properties from "./internal/properties";
@@ -168,6 +167,7 @@ export namespace Parameters {
         400,
         "Field is not sortable.",
       );
+      extractors.assertPageBounds(params.limit, params.offset);
       params.limit = params.limit
         ? Math.min(params.limit, params.maxPage ?? 100)
         : params.maxPage;
@@ -192,7 +192,7 @@ export namespace Parameters {
         },
       );
 
-      assert(params.id && isString(params.id), 400, "Missing id.");
+      extractors.assertRowId(params.id);
 
       return params;
     }),
@@ -230,7 +230,7 @@ export namespace Parameters {
         },
       );
 
-      assert(params.id && isString(params.id), 400, "Missing id.");
+      extractors.assertRowId(params.id);
 
       return params;
     }),
@@ -256,6 +256,7 @@ export namespace Parameters {
           400,
           "Missing id.",
         );
+        extractors.assertStorableIds(...params.id);
 
         return params;
       }),

@@ -182,12 +182,28 @@ function rejectUnkeyedWrite(
   );
 }
 
+/**
+ * Whether a relation holds only the `@Joined` fields its lookup merged: the
+ * record it names, whose key the lookup always reads, does not exist.
+ */
+function isMissingRelation(
+  [, , index, multi, , , targetJoined]: NonNullable<FieldData["foreign"]>,
+  related: StoredValue,
+) {
+  if (multi || !targetJoined?.length || !isObject(related)) return false;
+  const key: unknown = new Map(Object.entries(related)).get(index || "_id");
+  return key === null || key === undefined;
+}
+
 export function Unlock(
   obj: DataControllerInstance,
   meta: DataAPIMeta,
   dbData: StoredRow,
 ) {
   for (const [name, field] of Object.entries(meta.fields)) {
+    if (field.foreign && isMissingRelation(field.foreign, dbData[name])) {
+      dbData[name] = null;
+    }
     if (field.foreign && isObject(dbData[name]) && field.foreign[1]) {
       const foreignSchema = field.foreign[1];
       const related = dbData[name];
@@ -251,23 +267,7 @@ export function ClearInternal(
       ) {
         const processForeign = (data: any): StoredRow | null => {
           const plain = toPlainData(data);
-          if (!foreign?.[4]) {
-            return relatedRow(plain, Object.keys(plain));
-          }
-          const targetJoined = foreign[6];
-          if (targetJoined?.length) {
-            const joinedNames = new Set(targetJoined.map((g) => g.name));
-            const physicalKeys = foreign[4].filter((k) => !joinedNames.has(k));
-            if (
-              physicalKeys.length > 0 &&
-              physicalKeys.every(
-                (k) => plain[k] === null || plain[k] === undefined,
-              )
-            ) {
-              return null;
-            }
-          }
-          return relatedRow(plain, foreign[4]);
+          return relatedRow(plain, foreign[4] ?? Object.keys(plain));
         };
         const related = entry[name];
         entry[name] = isStoredList(related)

@@ -187,6 +187,21 @@ describe("List route - filter comparisons", () => {
     expect(data.results.map(({ title }) => title)).to.eql(["alpha"]);
   });
 
+  it("compares the whole value when it holds a line break", async () => {
+    await createController("line-break-value");
+    await new PageModel(getSchemaInstance(schemaName)).insert([
+      { title: "alpha\nbeta", url: "http://example.net" },
+    ]);
+
+    const response = await listRequest("line-break-value", {
+      filter_title: "eq:alpha\nbeta",
+    });
+
+    expect(response.status, await response.clone().text()).to.equal(200);
+    const data = await readJson(listSchema, response);
+    expect(data.results.map(({ title }) => title)).to.eql(["alpha\nbeta"]);
+  });
+
   it("filters with a known comparison", async () => {
     await createController("known-comparison");
 

@@ -108,6 +108,18 @@ describe("Paging through a list whose rows share the sorted value", () => {
       });
     }
   }
+
+  it("answers 400 for a page bound the database refuses", async () => {
+    const bounds: Record<string, string>[] = [
+      { limit: "-1" },
+      { offset: "-1" },
+      { offset: "9".repeat(20) },
+    ];
+    for (const bound of bounds) {
+      const response = await listRequest(location, bound);
+      expect(response.status, JSON.stringify(bound)).to.equal(400);
+    }
+  });
 });
 
 async function seedTickets(): Promise<string[]> {

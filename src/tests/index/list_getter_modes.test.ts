@@ -91,6 +91,7 @@ async function listRows(uri: string) {
 describe("List getters per pluck mode", () => {
   before(async () => {
     await RegisterSchema(SCHEMA);
+    await getSchemaInstance(SCHEMA).table(TABLE).delete().run();
     await new PersonModel(getSchemaInstance(SCHEMA)).insert({
       name: "Alice",
       email: "alice@example.com",
