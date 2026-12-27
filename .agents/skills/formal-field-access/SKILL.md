@@ -43,19 +43,18 @@ The oracle reads the decorators as their TSDoc states them. `@Access` sets the m
 
 | Rule | Plain sentence | Harm when it breaks | `single` | `pair` | `derived` |
 | --- | --- | --- | --- | --- | --- |
-| `ReadNoLeak` | `ReadProperties` answers no field, and runs no getter, without read access for the action; with `onlyList`, none that no `@Listable` names. | A write-only secret, or a private field, is in a response. | holds | holds | finding F2 (244, 2,840) |
-| `ReadComplete` | Every field with read access is answered with the row value, or with the known getter's value. | A client misses a field, or gets another class's getter. | finding F3 (24, 32) | holds | findings F2, F3 (202, 2,146) |
-| `WriteGated` | `WriteProperties` stores nothing but the stored row (or the class defaults of decorated fields) plus the body keys with write access, only those present on edit, and runs no other setter. | A body sets a read-only or private column. | holds | holds | finding F2 (100, 1,240) |
-| `WriteComplete` | Every writable body key is stored (`undefined` when absent on new), or the known setter runs with it. | A write is silently dropped, or another class's setter runs. | holds | holds | finding F2 (184, 1,958) |
+| `ReadNoLeak` | `ReadProperties` answers no field, and runs no getter, without read access for the action; with `onlyList`, none that no `@Listable` names. | A write-only secret, or a private field, is in a response. | holds | holds | holds |
+| `ReadComplete` | Every field with read access is answered with the row value, or with the known getter's value. | A client misses a field, or gets another class's getter. | finding F3 (24, 32) | holds | finding F3 (28, 234) |
+| `WriteGated` | `WriteProperties` stores nothing but the stored row (or the class defaults of decorated fields) plus the body keys with write access, only those present on edit, and runs no other setter. | A body sets a read-only or private column. | holds | holds | holds |
+| `WriteComplete` | Every writable body key is stored (`undefined` when absent on new), or the known setter runs with it. | A write is silently dropped, or another class's setter runs. | holds | holds | holds |
 | `ComputedReadOnly` | A `@Computed` or `@Joined` field is never stored from the body and its setter never runs, whatever `@Access` says ("The value is read-only"). | A column the table never declares is persisted and hidden by the query-time value. | finding F1 (492, 4,338) | finding F1 (200, 3,440) | finding F1 (60, 1,164) |
-| `ListPluck` | `meta.pluck[mode]` is exactly the union of the database names the fields listable in that mode select. | A list fetches, or drops, a column no declaration names. | holds | holds | finding F2 (16, 288) |
+| `ListPluck` | `meta.pluck[mode]` is exactly the union of the database names the fields listable in that mode select. | A list fetches, or drops, a column no declaration names. | holds | holds | holds |
 
 The numbers in brackets are the violating cases under the CI and the full bounds, which `check.mjs` records per configuration with the shortest case.
 
-## Findings at the sync commit
+## Findings
 
 - **F1, a computed or joined field becomes writable (`ComputedReadOnly`).** `setComputed` (metadata.ts:312) and `setJoined` (line 357) set `field.mode = ReadOnly` and nothing else. Two sequences defeat it. `@Access(AccessMode.ReadWrite) @Computed(expr) declare a`: decorators run bottom-up, so `setMode` runs last and `a` is read-write; docs/11.computed.md and docs/10.joined.md warn "do not combine the two". `@Computed(expr) @Access(AccessMode.ReadOnly, { new: AccessMode.ReadWrite }) declare a`: `setComputed` runs last but leaves `modeOverrides`, so `a` is writable on `new`; no doc mentions it (62 of the 492 `single` CI cases, per the `fix-derived-clears-overrides` row below). In both, `WriteProperties("new")` and `("edit")` store `body.a` under `a`, and a setter on `a` runs. The stored value is hidden at read time by the computed or joined value.
-- **F2, a derived controller rewrites the fields of its base and its siblings (`ReadNoLeak`, `ReadComplete`, `WriteGated`, `WriteComplete`, `ListPluck`).** `inherit` copies the parent's `FieldData` objects by reference (`merge(parent.fields, this.fields)`, metadata.ts:152, meta-records.ts:6-15), and `field(name)` (line 170-175) returns that shared object, so a child's decorator mutates the parent's field. `P { @Access(AccessMode.WriteOnly) declare a } A extends P { @Access(AccessMode.ReadWrite) declare a } B extends P {}`: `B`, defined after `A` with no declaration of its own, inherits `a` as read-write and answers it on every action, though `P` and `B` declare it write-only. `P { @Access(AccessMode.ReadOnly) get a() } A extends P { @Access(AccessMode.ReadOnly) get a() }`: `P.ReadProperties` answers `get:A:a`, the derived class's getter run on the base instance, because `setDescriptor` replaced the shared `desc`. `B`'s `@Listable` rebuilds its pluck from fields `A` changed. The `fix-inherit-copies-fields` row below turns four rules back to holding.
 - **F3, a getter that `@Listable` hands over after `@Computed` or `@Joined` never runs (`ReadComplete`).** `setListable` and `setDescriptor` do not call `recomputeAccess`, so `@Listable() @Computed(expr) get a()` keeps `a` in `readable.props`, built when `setComputed` ran without a descriptor, and answers the row value; `@Computed(expr) @Listable() get a()` runs the getter. The `fix-listable-recomputes-access` row confirms the cause.
 
 ## Real bug or check error
@@ -77,7 +76,7 @@ The check runs the published code: `Query.ReadProperties` and `Query.WriteProper
 | oracle of `@Listable` and `ListPluck` | `Listable` (522-533), `setListable` (225-238), `recomputeListable` (181-183), `listedNames` and `rebuildPluck` (meta-records.ts:80-94, 26-45) |
 | oracle of `@Computed` and `@Joined` | `Computed` (615-619), `setComputed` (280-293), `Joined` (585-599), `setJoined` (305-350), `resolveTableReference` for a table name in the same schema (table-reference.ts:25-73) |
 | the known descriptor, `readable` and `writable` | `onField` (479-490), `recomputeAccess` (185-198), `rebuildAccess` (access-lists.ts:20-60), `field` (174-179) |
-| `derived` configuration | `inherit` (154-172), `merge` (meta-records.ts:6-15), `DataController` (index.ts:55-92), `GetDataControllerMeta` (metadata.ts:707-711), `classOf` and `prototypeOf` (prototypes.ts:53-59, 44-50) |
+| `derived` configuration | `inherit` (159-176), `merge` and `inheritFields` (meta-records.ts:6-15, 17-32), `DataController` (index.ts:55-92), `GetDataControllerMeta` (metadata.ts:707-711), `classOf` and `prototypeOf` (prototypes.ts:53-59, 44-50) |
 | reads | `Query.ReadProperties` (components.ts:347-355), `ReadProperties` (read-properties.ts:29-66), `controllerReceiver` (prototypes.ts:32-41); read from the code, not driven: the routes pass `get` (index.ts:181-186) and `list` (255) and never `onlyList` |
 | writes | `Query.WriteProperties` (components.ts:367-381), `WriteProperties`, `writableInBody`, `writeTargetDefaults` (properties.ts:16-24, 30-47, 59-89); read from the code, not driven: the routes pass `new` (index.ts:285) and `edit` with the stored row (317-323) |
 
@@ -96,15 +95,15 @@ The check leaves out:
 
 ## Confirm the check can fail
 
-Apply one change at a time to `src`, run `check.mjs` with the CI bounds, then `git checkout -- src`. These ran at the sync commit; every row exited 1 and the unchanged tree exits 0.
+Apply one change at a time to `src`, run `check.mjs` with the CI bounds, then `git checkout -- src`. These ran on the commit that made `inherit` copy each parent field; every row exited 1 and the unchanged tree exits 0.
 
 | Scratch change in the code | CI bounds |
 | --- | --- |
-| `drop-onlylist-skip`: `ReadProperties` ignores `onlyList` for props (read-properties.ts:41-43, 50-52) | `BROKEN ReadNoLeak` 977 (`single`), 1,476 (`pair`); `CHANGED ReadNoLeak` 408 (`derived`) |
+| `drop-onlylist-skip`: `ReadProperties` ignores `onlyList` for props and getters (read-properties.ts:41-43, 50-52) | `BROKEN ReadNoLeak` 1,899 (`single`), 1,476 (`pair`), 448 (`derived`) |
 | `read-default-action`: `ReadProperties` reads `meta.readable._default` whatever the action (read-properties.ts:36-37) | `BROKEN ReadNoLeak` 316, shortest `@Access(ReadOnly, { get: WriteOnly }) get a()` answered on `get`; `CHANGED ReadComplete` 389 |
-| `drop-writable-in-body`: edit writes every writable field (properties.ts:68-70) | `BROKEN WriteGated` 2,477 (`single`), 1,328 (`pair`), `CHANGED` 384 (`derived`): an empty edit body writes `a = undefined` and runs setters |
+| `drop-writable-in-body`: edit writes every writable field (properties.ts:68-70) | `BROKEN WriteGated` 2,477 (`single`), 1,328 (`pair`), 384 (`derived`): an empty edit body writes `a = undefined` and runs setters |
 | `writable-on-readonly`: `recomputeAccess` fills `writable` from the read bit (metadata.ts:194) | `BROKEN WriteGated`, `BROKEN WriteComplete`, `CHANGED ComputedReadOnly` in every configuration |
-| `computed-keeps-mode`: `setComputed` no longer sets `ReadOnly` (metadata.ts:287) | `BROKEN WriteGated` 116 (`single`), 60 (`pair`), `BROKEN ReadComplete` 308 (`pair`), `CHANGED` on six rules |
-| Fix candidate `fix-inherit-copies-fields`: `inherit` copies each parent field and its `listable` table | `HOLDS ReadNoLeak`, `HOLDS WriteGated`, `HOLDS WriteComplete`, `HOLDS ListPluck` (`derived`); `CHANGED ReadComplete` 28, all F3 |
-| Fix candidate `fix-derived-clears-overrides`: `setComputed` clears `modeOverrides` | `CHANGED ComputedReadOnly` 430, 180, 54; `BROKEN ReadNoLeak` 12 and `WriteComplete` 62 (`single`), from the oracle keeping overrides |
-| Fix candidate `fix-listable-recomputes-access`: `setListable` calls `recomputeAccess` | `HOLDS ReadComplete` (`single`); `CHANGED ReadComplete` 196 (`derived`) |
+| `computed-keeps-mode`: `setComputed` no longer sets `ReadOnly` (metadata.ts:287) | `BROKEN WriteGated` 116 (`single`), 60 (`pair`), 18 (`derived`), `BROKEN ReadComplete` 308 (`pair`), `CHANGED` on every recorded finding |
+| `inherit-shares-fields`: `inherit` calls `merge(parent.fields, this.fields)`, so a child's decorator changes its parent's field | `BROKEN ReadNoLeak` 244, `BROKEN WriteGated` 100, `BROKEN WriteComplete` 184, `BROKEN ListPluck` 16, `CHANGED ReadComplete` 202 (`derived`) |
+| Fix candidate `fix-derived-clears-overrides`: `setComputed` clears `modeOverrides` | `CHANGED ComputedReadOnly` 430, 180, 54; `BROKEN ReadNoLeak` 12 (`single`) and `BROKEN WriteComplete` 62, 20, 6, from the oracle keeping overrides |
+| Fix candidate `fix-listable-recomputes-access`: `setListable` calls `recomputeAccess` | `HOLDS ReadComplete` (`single`, `derived`) |

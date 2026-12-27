@@ -32,6 +32,7 @@ import type {
 } from "./internal/field-types";
 import { DEFAULT_ACTION, rebuildAccess } from "./internal/access-lists";
 import {
+  inheritFields,
   listedNames,
   merge,
   ownEntry,
@@ -157,15 +158,14 @@ export class DataAPIMeta {
 
   public inherit(parent: DataAPIMeta) {
     merge(parent.filters, this.filters);
-    merge(parent.fields, this.fields);
+    inheritFields(parent.fields, this.fields);
     for (const [key, list] of Object.entries(parent.pluck)) {
       this.pluck[key] = new Set(list);
     }
     this.modelKey ??= parent.modelKey;
-    for (const key of parent.modifierKeys.keys()) {
-      if (!this.modifierKeys.has(key)) {
-        const value = parent.modifierKeys.get(key);
-        if (value !== undefined) this.modifierKeys.set(key, value);
+    for (const [modifier, name] of parent.modifierKeys) {
+      if (!this.modifierKeys.has(modifier)) {
+        this.modifierKeys.set(modifier, name);
       }
     }
     this.recomputeAccess();

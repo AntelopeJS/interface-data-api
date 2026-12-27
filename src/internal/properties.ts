@@ -1,13 +1,16 @@
 /** @internal @packageDocumentation */
 
+import { isDeepStrictEqual } from "node:util";
 import { assert } from "@antelopejs/interface-api-util";
 
 import type { Query } from "../components";
-import type {
-  DataAPIMeta,
-  DataControllerInstance,
-  StoredRow,
-  WritableAccessFields,
+import {
+  AccessMode,
+  type DataAPIMeta,
+  type DataControllerInstance,
+  GetEffectiveMode,
+  type StoredRow,
+  type WritableAccessFields,
 } from "../metadata";
 import { isWriteValue } from "./guards";
 import { ownEntry } from "./meta-records";
@@ -86,4 +89,31 @@ export function WriteProperties(
   }
   refuseUnstoredValues(dbData);
   return dbData;
+}
+
+/** The body a route validates and writes: `body` without the fields `action` only reads. */
+export function withoutReadOnly(
+  meta: DataAPIMeta,
+  body: Parameters<typeof Query.WriteProperties>[2],
+  action: string,
+) {
+  return Object.fromEntries(
+    Object.entries(body).filter(([name]) => {
+      const field = ownEntry(meta.fields, name);
+      return !field || GetEffectiveMode(field, action) !== AccessMode.ReadOnly;
+    }),
+  );
+}
+
+/**
+ * The fields of `row` whose value differs from the one `before` holds. An
+ * edit writes only these, so it leaves alone what another request wrote to
+ * the other fields since the row was read.
+ */
+export function changedFields(before: StoredRow, row: StoredRow): StoredRow {
+  return Object.fromEntries(
+    Object.entries(row).filter(
+      ([name, value]) => !isDeepStrictEqual(value, ownEntry(before, name)),
+    ),
+  );
 }

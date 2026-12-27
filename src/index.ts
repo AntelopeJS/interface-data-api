@@ -24,6 +24,7 @@ import type { WriteDocument } from "@antelopejs/interface-database/common";
 
 import { Parameters, Query, Validation } from "./components";
 import { isString, isWriteDocument, isWriteValue } from "./internal/guards";
+import { changedFields, withoutReadOnly } from "./internal/properties";
 import { prototypeOf } from "./internal/prototypes";
 import { ReadProperties as readProperties } from "./internal/read-properties";
 import { RawJSONBody } from "./internal/validation";
@@ -280,7 +281,10 @@ export namespace DefaultRoutes {
     if (!params.noMandatory) {
       Validation.MandatoryFields(meta, data, "new");
     }
-    const parsed = await Validation.ValidateTypes(meta, data);
+    const parsed = await Validation.ValidateTypes(
+      meta,
+      withoutReadOnly(meta, data, "new"),
+    );
 
     const dbData = await Query.WriteProperties(this, meta, parsed, "new");
     Validation.Lock(this, meta, dbData);
@@ -301,7 +305,7 @@ export namespace DefaultRoutes {
   ) {
     const meta = GetDataControllerMeta(this);
 
-    const data = Validation.ParseBody(body);
+    const data = withoutReadOnly(meta, Validation.ParseBody(body), "edit");
     if (!params.noMandatory) {
       Validation.MandatoryFields(meta, data, "edit");
     }
@@ -316,6 +320,7 @@ export namespace DefaultRoutes {
     const { _id: primaryKey } = stored;
     assert(isString(primaryKey), 500, "Stored row has no primary key");
 
+    const before = structuredClone({ ...stored });
     const dbData = await Query.WriteProperties(
       this,
       meta,
@@ -326,7 +331,10 @@ export namespace DefaultRoutes {
     Validation.Lock(this, meta, dbData);
 
     triggerEvent(dbData, "update");
-    await model.table.get(primaryKey).update(writtenRow(dbData)).run();
+    const changed = changedFields(before, dbData);
+    if (Object.keys(changed).length > 0) {
+      await model.table.get(primaryKey).update(writtenRow(changed)).run();
+    }
 
     return readRow(this, meta, { params: { id: primaryKey } });
   }

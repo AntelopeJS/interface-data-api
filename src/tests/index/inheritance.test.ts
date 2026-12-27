@@ -38,6 +38,8 @@ const NOT_FOUND = 404;
 class Note extends Table {
   @Field("string")
   declare title: string;
+  @Field("string")
+  declare draft: string;
 }
 class NoteModel extends BasicDataModel(Note, NOTE_TABLE) {}
 
@@ -83,6 +85,42 @@ class _ArchiveAPI extends DataController(
   @Model(ArchiveModel)
   declare archiveModel: ArchiveModel;
 }
+
+class DraftBaseAPI extends DataController(
+  Note,
+  { get: DefaultRoutes.Get, list: DefaultRoutes.List },
+  Controller("/inheritance-draft-base"),
+) {
+  @ModelReference()
+  @Model(NoteModel)
+  declare model: NoteModel;
+
+  @Listable()
+  @Access(AccessMode.ReadOnly)
+  declare title: string;
+
+  @Access(AccessMode.WriteOnly)
+  declare draft: string;
+}
+RegisterDataController()(DraftBaseAPI);
+
+@RegisterDataController()
+class _DraftReaderAPI extends DataController(
+  Note,
+  { get: DefaultRoutes.Get, list: DefaultRoutes.List },
+  Controller("/inheritance-draft-reader", DraftBaseAPI),
+) {
+  @Listable()
+  @Access(AccessMode.ReadOnly)
+  declare draft: string;
+}
+
+@RegisterDataController()
+class _DraftSiblingAPI extends DataController(
+  Note,
+  { get: DefaultRoutes.Get, list: DefaultRoutes.List },
+  Controller("/inheritance-draft-sibling", DraftBaseAPI),
+) {}
 
 const noteListSchema = z.looseObject({
   results: z.array(
@@ -144,5 +182,23 @@ describe("Derived data controllers", () => {
 
     const note = await getRequest(OVERRIDE_LOCATION, { id: noteId });
     expect(note.status).to.equal(NOT_FOUND);
+  });
+
+  it("keeps a child's redeclared field out of its parent and its siblings", async () => {
+    await getSchemaInstance(SCHEMA).table(NOTE_TABLE).delete().run();
+    const row = { title: "Public", draft: "Unpublished" };
+    const [id] = await noteModel.insert(row);
+    const answers = {
+      "inheritance-draft-reader": row,
+      "inheritance-draft-base": { title: "Public" },
+      "inheritance-draft-sibling": { title: "Public" },
+    };
+
+    for (const [location, expected] of Object.entries(answers)) {
+      const get = await getRequest(location, { id });
+      expect(await get.json(), `${location} get`).to.deep.equal(expected);
+      const list = await readJson(noteListSchema, await listRequest(location));
+      expect(list.results, `${location} list`).to.deep.equal([expected]);
+    }
   });
 });
