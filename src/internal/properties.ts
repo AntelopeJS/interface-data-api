@@ -1,5 +1,6 @@
 /** @internal @packageDocumentation */
 
+import { isDeepStrictEqual } from "node:util";
 import { assert } from "@antelopejs/interface-api-util";
 
 import type { Query } from "../components";
@@ -86,4 +87,17 @@ export function WriteProperties(
   }
   refuseUnstoredValues(dbData);
   return dbData;
+}
+
+/**
+ * The fields of `row` whose value differs from the one `before` holds. An
+ * edit writes only these, so it leaves alone what another request wrote to
+ * the other fields since the row was read.
+ */
+export function changedFields(before: StoredRow, row: StoredRow): StoredRow {
+  return Object.fromEntries(
+    Object.entries(row).filter(
+      ([name, value]) => !isDeepStrictEqual(value, ownEntry(before, name)),
+    ),
+  );
 }
