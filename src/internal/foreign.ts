@@ -167,12 +167,39 @@ function restoreMultiPositions(
 }
 
 /**
+ * Splits the `@Joined` fields of a relation target into the lookups that
+ * resolve them. Consecutive fields read from one remote row share a lookup,
+ * except after a field that replaces the local key.
+ */
+function sharedLookups(fields: ForeignJoinedRef[]): ForeignJoinedRef[][] {
+  const lookups: ForeignJoinedRef[][] = [];
+  for (const field of fields) {
+    const last = lookups.at(-1);
+    const sharesRow = last?.every(
+      (other) =>
+        other.name !== field.localKey &&
+        other.localKey === field.localKey &&
+        other.schemaName === field.schemaName &&
+        other.table === field.table &&
+        other.remoteIndex === field.remoteIndex,
+    );
+    if (last && sharesRow) {
+      last.push(field);
+    } else {
+      lookups.push([field]);
+    }
+  }
+  return lookups;
+}
+
+/**
  * Re-materializes the `@Joined` fields of a relation target on the looked-up
  * sub-object (Stream/list path). The base `Foreign` lookup only plucks the
  * target's physical columns, so a joined label would come back empty; here we
- * resolve each joined field with a second lookup keyed on the target's
- * (already plucked) local key, then merge it back into the relation object.
- * For an orphan foreign key the merge yields `{ [joined]: null }`: the
+ * resolve them with one second lookup per remote row, keyed on the target's
+ * (already plucked) local key, then merge them back into the relation object.
+ * For an orphan foreign key the merge yields `null` on a database that refuses
+ * to merge into a missing relation, and `{ [joined]: null }` on the others: the
  * database DSL has no value-level conditional to null the relation here, so
  * {@link Validation.Unlock} normalizes it back to a null relation.
  */
@@ -183,31 +210,31 @@ function applyForeignJoinedStream(
   groups: ForeignJoinedRef[],
 ): Stream<any> {
   let s = stream;
-  for (const group of groups) {
+  for (const fields of sharedLookups(groups)) {
+    const [{ name, localKey, remoteIndex }] = fields;
     const remoteTable = pluckedTable(
-      targetTable(db, group),
-      group.remoteIndex,
-      group.remoteField,
+      targetTable(db, fields[0]),
+      remoteIndex,
+      ...fields.map((field) => field.remoteField),
     );
-    const tmpKey = `__fjoin_${foreignName}_${group.name}`;
+    const tmpKey = `__fjoin_${foreignName}_${name}`;
     s = s
       .map((row) =>
         row.merge({
-          [tmpKey]: row.key(foreignName).key(group.localKey),
+          [tmpKey]: row.key(foreignName).key(localKey).default(null),
         }),
       )
-      .lookup(remoteTable, tmpKey, group.remoteIndex)
-      .map((row) =>
-        row.merge({
-          [foreignName]: row.key(foreignName).merge({
-            [group.name]: row
-              .key(tmpKey)
-              .default({})
-              .key(group.remoteField)
-              .default(null),
-          }),
-        }),
-      )
+      .lookup(remoteTable, tmpKey, remoteIndex)
+      .map((row) => {
+        const remote = row.key(tmpKey).default({});
+        const merged: Record<string, ValueProxy<any>> = {};
+        for (const field of fields) {
+          merged[field.name] = remote.key(field.remoteField).default(null);
+        }
+        return row.merge({
+          [foreignName]: row.key(foreignName).merge(merged).default(null),
+        });
+      })
       .without(tmpKey);
   }
   return s;
