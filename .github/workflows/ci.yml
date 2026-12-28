@@ -81,6 +81,7 @@ jobs:
       RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
       RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
   interface-consumers:
+    if: github.event_name == 'merge_group'
     permissions:
       contents: read
     uses: AntelopeJS/.github/.github/workflows/interface-consumers.yml@v2
