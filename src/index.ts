@@ -24,6 +24,7 @@ import type { WriteDocument } from "@antelopejs/interface-database/common";
 
 import { Parameters, Query, Validation } from "./components";
 import { isString, isWriteDocument, isWriteValue } from "./internal/guards";
+import { ownEntry } from "./internal/meta-records";
 import { changedFields, withoutReadOnly } from "./internal/properties";
 import { prototypeOf } from "./internal/prototypes";
 import { ReadProperties as readProperties } from "./internal/read-properties";
@@ -224,7 +225,7 @@ export namespace DefaultRoutes {
     );
 
     const pluckMode = params.pluckMode ?? "list";
-    const pluck: Set<string> | undefined = meta.pluck[pluckMode];
+    const pluck = ownEntry(meta.pluck, pluckMode);
     assert(
       params.noPluck || pluck,
       400,
