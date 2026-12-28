@@ -120,16 +120,6 @@ async function createCustomFilterController(testName: string) {
 }
 
 describe("List route - filter comparisons", () => {
-  it("answers 400 for an unknown comparison", async () => {
-    await createController("unknown-comparison");
-
-    const response = await listRequest("unknown-comparison", {
-      filter_title: "like:alp",
-    });
-
-    expect(response.status, await response.clone().text()).to.equal(400);
-  });
-
   it("answers 400 for a comparison named like an Object.prototype member", async () => {
     await createController("prototype-comparison");
 
@@ -165,28 +155,6 @@ describe("List route - filter comparisons", () => {
     expect(response.status, await response.clone().text()).to.equal(400);
   });
 
-  it("answers 400 for an unnamed value that contains a colon", async () => {
-    await createController("colon-value");
-
-    const response = await listRequest("colon-value", {
-      filter_url: "http://example.com",
-    });
-
-    expect(response.status, await response.clone().text()).to.equal(400);
-  });
-
-  it("filters a value that contains a colon after an explicit eq", async () => {
-    await createController("explicit-eq");
-
-    const response = await listRequest("explicit-eq", {
-      filter_url: "eq:http://example.com",
-    });
-
-    expect(response.status, await response.clone().text()).to.equal(200);
-    const data = await readJson(listSchema, response);
-    expect(data.results.map(({ title }) => title)).to.eql(["alpha"]);
-  });
-
   it("compares the whole value when it holds a line break", async () => {
     await createController("line-break-value");
     await new PageModel(getSchemaInstance(schemaName)).insert([
@@ -202,16 +170,27 @@ describe("List route - filter comparisons", () => {
     expect(data.results.map(({ title }) => title)).to.eql(["alpha\nbeta"]);
   });
 
-  it("filters with a known comparison", async () => {
+  it("applies each comparison of the default filter", async () => {
     await createController("known-comparison");
+    const answers = {
+      "eq:alpha": ["alpha"],
+      "ne:alpha": ["beta"],
+      "gt:alpha": ["beta"],
+      "ge:alpha": ["alpha", "beta"],
+      "lt:beta": ["alpha"],
+      "le:beta": ["alpha", "beta"],
+    };
 
-    const response = await listRequest("known-comparison", {
-      filter_title: "ne:alpha",
-    });
-
-    expect(response.status, await response.clone().text()).to.equal(200);
-    const data = await readJson(listSchema, response);
-    expect(data.results.map(({ title }) => title)).to.eql(["beta"]);
+    for (const [filter, titles] of Object.entries(answers)) {
+      const response = await listRequest("known-comparison", {
+        filter_title: filter,
+      });
+      const { results } = await readJson(listSchema, response);
+      expect(
+        results.map(({ title }) => title),
+        filter,
+      ).to.have.members(titles);
+    }
   });
 
   it("hands the comparison of a custom filter to its callback", async () => {

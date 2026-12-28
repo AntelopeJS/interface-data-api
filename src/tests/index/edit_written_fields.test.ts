@@ -32,6 +32,12 @@ class Task extends Table {
   @Field("string")
   declare status: string;
 
+  @Field("boolean")
+  declare done: boolean;
+
+  @Field("string")
+  declare owner: string;
+
   @Field("object")
   declare history: { edits: number };
 }
@@ -52,6 +58,9 @@ class _TaskAPI extends DataController(
 
   @Access(AccessMode.ReadWrite)
   declare status: string;
+
+  @Access(AccessMode.WriteOnly)
+  declare done: boolean;
 
   @Access(AccessMode.WriteOnly)
   set note(_value: string) {
@@ -96,6 +105,16 @@ describe("Fields an edit writes", () => {
     expect(response.status).to.equal(200);
     const stored: unknown = await tasks().get("t1").run();
     expect(stored).to.deep.include({ history: { edits: 1 } });
+  });
+
+  it("stores a boolean, and ignores a key the controller does not declare", async () => {
+    const body = { done: true, owner: "mallory" };
+    const response = await editRequest(LOCATION, body, { id: "t1" });
+
+    expect(response.status, await response.clone().text()).to.equal(200);
+    const stored: unknown = await tasks().get("t1").run();
+    expect(stored).to.include({ done: true });
+    expect(stored).to.not.have.property("owner");
   });
 
   it("answers the row when the body changes nothing", async () => {
