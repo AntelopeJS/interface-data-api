@@ -2,12 +2,13 @@
 
 import { getMetadata } from "@antelopejs/interface-database-decorators/common";
 import type { RequestContext } from "@antelopejs/interface-api";
-import type {
-  Datum,
-  SchemaInstance,
-  Stream,
-  Table,
+import {
+  type Datum,
+  type SchemaInstance,
+  type Stream,
+  type Table,
   ValueProxy,
+  type ValueProxyOrValue,
 } from "@antelopejs/interface-database";
 import { ModifiersStaticMetadata } from "@antelopejs/interface-database-decorators/modifiers/common";
 
@@ -16,11 +17,13 @@ import {
   type DataAPIMeta,
   type DataControllerInstance,
   type FieldFilter,
+  type FilterValue,
   FilterValuesOf,
 } from "../metadata";
 import { Computed } from "./computed";
 import { wrapDeferredJoined } from "./deferred-joined-stream";
 import { Foreign } from "./foreign";
+import { isObject } from "./guards";
 import { ownEntry } from "./meta-records";
 import {
   deferredJoinedFields,
@@ -102,6 +105,55 @@ function filterValuesIn(
   return filters && Object.hasOwn(filters, field)
     ? FilterValuesOf(filters[field])
     : [];
+}
+
+/** Stands for the whole row while {@link List} looks at what a filter reads. */
+const FILTER_ROW_MARKER = "__dataApiFilterRow";
+
+/** Whether the expressions filters built hold {@link FILTER_ROW_MARKER}. */
+function holdsRowMarker(expressions: ValueProxyOrValue<boolean>[]): boolean {
+  const parts = new Set<unknown>(expressions);
+  for (const part of parts) {
+    if (part === FILTER_ROW_MARKER) return true;
+    if (!isObject(part)) continue;
+    for (const inner of Object.values(part)) parts.add(inner);
+  }
+  return false;
+}
+
+/** The filters {@link List} runs before and after it merges fields. */
+interface FilterSplit {
+  /** Run on the stored rows, so that fewer rows need a lookup. */
+  stored: FilterEntries;
+  /** Run once the joined and computed fields are merged. */
+  merged: FilterEntries;
+}
+
+/**
+ * Splits the filters of a request that filters on both stored and merged
+ * fields. A filter that reads the whole row runs merged, because it may read
+ * a joined or computed field there. Every other request runs all its filters
+ * merged.
+ */
+function splitFilters(
+  meta: DataAPIMeta,
+  entries: FilterEntries,
+  readsRow: (entry: FilterEntries[number]) => boolean,
+): FilterSplit {
+  const isMergedField = ([name]: FilterEntries[number]) => {
+    const field = ownEntry(meta.fields, name);
+    return !!(field?.joined || field?.computed);
+  };
+  if (!entries.some(isMergedField) || entries.every(isMergedField)) {
+    return { stored: [], merged: entries };
+  }
+  const merged = entries.filter(
+    (entry) => readsRow(entry) || isMergedField(entry),
+  );
+  return {
+    stored: entries.filter((entry) => !merged.includes(entry)),
+    merged,
+  };
 }
 
 /**
@@ -230,32 +282,61 @@ export function List<T extends Record<string, any>>(
     filters,
   );
   const joinedSplit = splitJoinedFields(meta, sorting, filters);
-  const filtering = materializeFilterFields(source, meta, db, joinedSplit, {
-    filterList,
-  });
   const plan = sortPlan(meta, sorting);
   const { sortField, shouldSort, isModifiedSort } = plan;
-  const filtered = (stream: Stream<T>) =>
-    filterList.reduce((req, [name, filter]) => {
-      const fieldFilter = filters?.[name];
-      if (!fieldFilter || name === indexFilter) return req;
-      return FilterValuesOf(fieldFilter).reduce(
-        (rows, [value, mode]) =>
-          rows.filter((row) =>
-            filter(
-              Object.assign(reqCtx, { this: obj }),
-              UnlockRequest(obj, meta, row, name),
-              name,
-              value,
-              mode,
-              row.cast<FilterRowValue>(),
+  const matches = (
+    [name, filter]: FilterEntries[number],
+    [value, mode]: FilterValue,
+    stored: ValueProxy<T>,
+    row: FilterRow,
+  ) =>
+    filter(
+      Object.assign(reqCtx, { this: obj }),
+      UnlockRequest(obj, meta, stored, name),
+      name,
+      value,
+      mode,
+      row,
+    );
+  const filtered = (stream: Stream<T>, entries: FilterEntries) =>
+    entries.reduce(
+      (req, entry) =>
+        filterValuesIn(filters, entry[0]).reduce(
+          (rows, value) =>
+            rows.filter((row) =>
+              matches(entry, value, row, row.cast<FilterRowValue>()),
             ),
+          req,
+        ),
+      stream,
+    );
+  const { stored, merged } = splitFilters(
+    meta,
+    filterList.filter(([name]) => name !== indexFilter),
+    (entry) =>
+      holdsRowMarker(
+        filterValuesIn(filters, entry[0]).map((value) =>
+          matches(
+            entry,
+            value,
+            ValueProxy.constant({}).cast<T>(),
+            ValueProxy.constant(FILTER_ROW_MARKER).cast<FilterRowValue>(),
           ),
-        req,
-      );
-    }, stream);
-  const total = filtered(filtering.stream).count();
-  let tmpRequest = filtered(orderedByIndex(filtering.stream, plan, sorting));
+        ),
+      ),
+  );
+  const filtering = materializeFilterFields(
+    filtered(source, stored),
+    meta,
+    db,
+    joinedSplit,
+    { filterList },
+  );
+  const total = filtered(filtering.stream, merged).count();
+  let tmpRequest = filtered(
+    orderedByIndex(filtering.stream, plan, sorting),
+    merged,
+  );
   tmpRequest = materializeSortFields(tmpRequest, sortField, {
     db,
     meta,

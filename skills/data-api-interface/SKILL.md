@@ -132,6 +132,8 @@ This exposes `GET /tasks/get?id=`, `GET /tasks/list`, `POST /tasks/new`, `PUT /t
   A tuple is `FilterValue = [value: string | boolean, mode: string]`: a request sends text, and a
   route may write a boolean (an archive filter does), which reaches the filter function, the default
   filter and the indexed lookup unchanged. A custom filter narrows `value` before it parses text.
+  Beside a filter on a `@Joined` or `@Computed` field, a filter on a stored field runs first, on fewer
+  lookups, unless it uses its `row` parameter: read the filter's own field through `proxy`.
 - `@Joined` and `@Computed` fields are materialized in-database, so `@Sortable` and `@Filter()` work
   efficiently on them — but those decorators must still be applied explicitly. Such fields are
   forced read-only and to non-indexed sorting.
