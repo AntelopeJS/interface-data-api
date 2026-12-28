@@ -27,7 +27,7 @@ import {
   type StoredRow,
 } from "./metadata";
 import * as computed from "./internal/computed";
-import { copyFilter, parseFilter } from "./internal/filters";
+import { copyFilter } from "./internal/filters";
 import * as foreign from "./internal/foreign";
 import * as extractors from "./internal/extractors";
 import * as joined from "./internal/joined";
@@ -63,23 +63,23 @@ export namespace Parameters {
    * keys winning. A field the request filters once (`?filter_status=open`)
    * gets one {@link FilterValue}; one it filters several times
    * (`?filter_age=ge:18&filter_age=lt:65`) gets them all, which a row must
-   * all pass. Returns fresh tuples.
+   * all pass. Answers 400 to a request filter on a field whose access in
+   * `list` is write-only, unless the route filters that field itself. Returns
+   * fresh tuples.
    */
   export function ExtractFilters(
     reqCtx: DataRequestContext<ListParameters>,
     meta: DataAPIMeta,
   ) {
     const result: Record<string, FieldFilter> = {};
+    const routeFilters =
+      GetOptionOverrides<ListParameters>(reqCtx).filters ?? {};
     for (const filter of Object.keys(meta.filters)) {
-      const values = reqCtx.url.searchParams
-        .getAll(`filter_${filter}`)
-        .map(parseFilter);
-      if (values.length > 0) {
-        result[filter] = values.length === 1 ? values[0] : values;
-      }
+      if (Object.hasOwn(routeFilters, filter)) continue;
+      const asked = extractors.filterFromSearch(reqCtx, meta, filter);
+      if (asked) result[filter] = asked;
     }
-    const overrides = GetOptionOverrides<ListParameters>(reqCtx);
-    for (const [key, value] of Object.entries(overrides.filters ?? {})) {
+    for (const [key, value] of Object.entries(routeFilters)) {
       result[key] = copyFilter(value);
     }
     return result;
@@ -156,7 +156,7 @@ export namespace Parameters {
         filters: ExtractFilters,
         offset: FromSearch.int,
         limit: FromSearch.int,
-        sortKey: FromSearch.string,
+        sortKey: extractors.sortKeyFromSearch,
         sortDirection: sortDirectionOf,
       });
 

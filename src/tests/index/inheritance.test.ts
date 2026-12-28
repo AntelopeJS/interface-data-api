@@ -1,6 +1,9 @@
 import { expect } from "chai";
 import { z } from "zod";
 import { Controller } from "@antelopejs/interface-api";
+import eventLog, {
+  type Log,
+} from "@antelopejs/interface-core/logging/listener";
 import { Access, AccessMode, Listable, ModelReference } from "../../metadata";
 import {
   DataController,
@@ -31,6 +34,10 @@ const ARCHIVE_TABLE = "inheritance-archives";
 const SCHEMA = "default";
 const DERIVED_LOCATION = "inheritance-derived";
 const OVERRIDE_LOCATION = "inheritance-override";
+const SAME_ROUTES_LOCATION = "inheritance-same-routes";
+const NARROW_LOCATION = "inheritance-narrow";
+const GRANDCHILD_LOCATION = "inheritance-narrow-grandchild";
+const SPREAD_LOCATION = "inheritance-spread";
 const OK = 200;
 const NOT_FOUND = 404;
 
@@ -122,6 +129,91 @@ class _DraftSiblingAPI extends DataController(
   Controller("/inheritance-draft-sibling", DraftBaseAPI),
 ) {}
 
+class NoteCrudAPI extends DataController(
+  Note,
+  DefaultRoutes.All,
+  Controller("/inheritance-crud"),
+) {
+  @ModelReference()
+  @Model(NoteModel)
+  declare model: NoteModel;
+
+  @Listable()
+  @Access(AccessMode.ReadOnly)
+  declare _id: string;
+
+  @Listable()
+  @Access(AccessMode.ReadWrite)
+  declare title: string;
+}
+RegisterDataController()(NoteCrudAPI);
+
+@RegisterDataController()
+class _SameRoutesAPI extends DataController(
+  Note,
+  {},
+  Controller(`/${SAME_ROUTES_LOCATION}`, NoteCrudAPI),
+) {}
+
+class ReadOnlyNoteAPI extends DataController(
+  Note,
+  { get: DefaultRoutes.Get },
+  Controller(`/${NARROW_LOCATION}`, NoteCrudAPI),
+) {}
+RegisterDataController()(ReadOnlyNoteAPI);
+
+@RegisterDataController()
+class _NarrowGrandchildAPI extends DataController(
+  Note,
+  {},
+  Controller(`/${GRANDCHILD_LOCATION}`, ReadOnlyNoteAPI),
+) {}
+
+@RegisterDataController()
+class _SpreadRoutesAPI extends DataController(
+  Note,
+  {
+    ...DefaultRoutes.All,
+    list: DefaultRoutes.WithOptions(DefaultRoutes.List, { maxPage: 1 }),
+  },
+  Controller(`/${SPREAD_LOCATION}`, NoteCrudAPI),
+) {}
+
+/** The status each default route answers at `location`, and whether the row a delete names is gone. */
+async function servedRoutes(location: string, model: NoteModel) {
+  const [id] = await model.insert({ title: "Served" });
+  const created = await newRequest(location, { title: "Created" });
+  const edited = await editRequest(location, { title: "Edited" }, { id });
+  const listed = await listRequest(location);
+  const read = await getRequest(location, { id });
+  const deleted = await deleteRequest(location, { id });
+  return {
+    new: created.status,
+    edit: edited.status,
+    list: listed.status,
+    get: read.status,
+    delete: deleted.status,
+    title: (await model.get(id))?.title,
+  };
+}
+
+const EVERY_ROUTE = {
+  new: OK,
+  edit: OK,
+  list: OK,
+  get: OK,
+  delete: OK,
+  title: undefined,
+};
+const GET_ONLY = {
+  new: NOT_FOUND,
+  edit: NOT_FOUND,
+  list: NOT_FOUND,
+  get: OK,
+  delete: NOT_FOUND,
+  title: "Served",
+};
+
 const noteListSchema = z.looseObject({
   results: z.array(
     z.looseObject({ _id: z.string().optional(), title: z.string().optional() }),
@@ -182,6 +274,58 @@ describe("Derived data controllers", () => {
 
     const note = await getRequest(OVERRIDE_LOCATION, { id: noteId });
     expect(note.status).to.equal(NOT_FOUND);
+  });
+
+  it("serves every parent route when the definition is empty", async () => {
+    expect(await servedRoutes(SAME_ROUTES_LOCATION, noteModel)).to.deep.equal(
+      EVERY_ROUTE,
+    );
+  });
+
+  it("serves only the routes a definition names", async () => {
+    expect(await servedRoutes(NARROW_LOCATION, noteModel)).to.deep.equal(
+      GET_ONLY,
+    );
+  });
+
+  it("passes the narrowed routes on to a grandchild with an empty definition", async () => {
+    expect(await servedRoutes(GRANDCHILD_LOCATION, noteModel)).to.deep.equal(
+      GET_ONLY,
+    );
+  });
+
+  it("serves every route of a definition that spreads them and overrides one", async () => {
+    await noteModel.insert([{ title: "First" }, { title: "Second" }]);
+    expect(await servedRoutes(SPREAD_LOCATION, noteModel)).to.deep.equal(
+      EVERY_ROUTE,
+    );
+    const list = await listRequest(SPREAD_LOCATION, { limit: "10" });
+    const { results } = await readJson(noteListSchema, list);
+    expect(results).to.have.length(1);
+  });
+
+  it("logs the parent routes a definition leaves out, once and only then", () => {
+    const lines: string[] = [];
+    const record = ({ args }: Log) => lines.push(args.join(" "));
+    eventLog.register(record);
+    try {
+      DataController(
+        Note,
+        { get: DefaultRoutes.Get, list: DefaultRoutes.List },
+        Controller("/inheritance-logged", NoteCrudAPI),
+      );
+      DataController(Note, {}, Controller("/inheritance-quiet", NoteCrudAPI));
+      DataController(
+        Note,
+        DefaultRoutes.All,
+        Controller("/inheritance-quiet", NoteCrudAPI),
+      );
+    } finally {
+      eventLog.unregister(record);
+    }
+    expect(lines).to.have.length(1);
+    expect(lines[0]).to.contain("/inheritance-logged");
+    expect(lines[0]).to.match(/new, edit, delete/);
   });
 
   it("keeps a child's redeclared field out of its parent and its siblings", async () => {

@@ -1,6 +1,8 @@
 /** @internal @packageDocumentation */
 
 import { assert } from "@antelopejs/interface-api-util";
+import { getMetadata } from "@antelopejs/interface-database-decorators/common";
+import { ModifiersStaticMetadata } from "@antelopejs/interface-database-decorators/modifiers/common";
 
 import type {
   DataAPIMeta,
@@ -16,14 +18,17 @@ import { controllerReceiver } from "./prototypes";
 interface ReadFilter {
   /** Leaves out the fields that no list mode lists. */
   onlyList?: boolean;
-  /** Leaves out the getters that this list mode does not list. */
+  /**
+   * Leaves out the getters that this list mode does not list, and the fields
+   * a modifier holds that it does not list either: a query reads those
+   * together, so listing one brings them all.
+   */
   listMode?: string;
 }
 
-function listedIn(field: FieldData, mode: string) {
-  return (
-    field.listable !== undefined && ownEntry(field.listable, mode) !== undefined
-  );
+/** The database fields a field selects in a list mode, `undefined` when it does not name the mode. */
+function selectedIn(field: FieldData, mode: string) {
+  return field.listable && ownEntry(field.listable, mode);
 }
 
 export async function ReadProperties(
@@ -37,12 +42,24 @@ export async function ReadProperties(
     meta.readable[action ?? "_default"] ?? meta.readable._default;
   const fields: StoredRow = {};
   const res: StoredRow = {};
+  const { fields: modified } = getMetadata(
+    meta.tableClass,
+    ModifiersStaticMetadata,
+  );
   for (const [key, field] of readable.props) {
     if (onlyList && !field.listable) {
       continue;
     }
-    fields[key] = dbData[field.dbName || key];
-    res[key] = dbData[field.dbName || key];
+    const column = field.dbName || key;
+    fields[key] = dbData[column];
+    if (
+      listMode !== undefined &&
+      ownEntry(modified, column) !== undefined &&
+      !selectedIn(field, listMode)?.length
+    ) {
+      continue;
+    }
+    res[key] = dbData[column];
   }
   fields.table = dbData;
   const instance = controllerReceiver(obj, meta.target, fields);
@@ -50,7 +67,7 @@ export async function ReadProperties(
     if (onlyList && !field.listable) {
       continue;
     }
-    if (listMode !== undefined && !listedIn(field, listMode)) {
+    if (listMode !== undefined && !selectedIn(field, listMode)) {
       continue;
     }
     const val: unknown = field.desc?.get?.apply(instance);

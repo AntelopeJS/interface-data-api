@@ -1,6 +1,7 @@
 import assert_ from "node:assert";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetMetadata } from "@antelopejs/interface-core";
+import { Logging } from "@antelopejs/interface-core/logging";
 import { getTablesForSchema } from "@antelopejs/interface-database-decorators/schema";
 import { triggerEvent } from "@antelopejs/interface-database-decorators/modifiers/common";
 import {
@@ -29,6 +30,7 @@ import { changedFields, withoutReadOnly } from "./internal/properties";
 import { prototypeOf } from "./internal/prototypes";
 import { ReadProperties as readProperties } from "./internal/read-properties";
 import { RawJSONBody } from "./internal/validation";
+import { assertDeclaredFilters } from "./internal/filters";
 import {
   DataAPIMeta,
   type DataControllerCallback,
@@ -54,6 +56,33 @@ abstract class TableHolder<C extends Class> {
   table!: InstanceType<C>;
 }
 
+/**
+ * Drops the inherited routes that `def` leaves out once it names any, and logs
+ * them: a client of one gets 404. An empty `def` keeps them all.
+ */
+function narrowRoutes(
+  meta: DataAPIMeta,
+  def: DataControllerDef,
+  location: string,
+) {
+  const served = Object.keys(def);
+  const dropped = Object.keys(meta.endpoints).filter(
+    (key) => !Object.hasOwn(def, key),
+  );
+  if (served.length === 0 || dropped.length === 0) return;
+  for (const key of dropped) {
+    meta.addEndpoint(key);
+  }
+  Logging.Info(
+    `Data controller '${location}' serves only the routes its definition names (${served.join(", ")}). Its parent also has: ${dropped.join(", ")}. To serve them here too, spread the parent's routes into the definition, such as { ...DefaultRoutes.All, ${served[0]}: … }.`,
+  );
+}
+
+/**
+ * The base class of a data controller on `tableClass`, which serves the routes
+ * of `def`. When `base` is itself a data controller, an empty `def` serves its
+ * routes, and a `def` that names any route serves only those.
+ */
 export function DataController<
   C extends Class,
   P extends DataControllerDef = DataControllerDef,
@@ -81,6 +110,7 @@ export function DataController<
   meta.tableClass = tableClass;
   meta.tableName = tableName;
 
+  narrowRoutes(meta, def, base.location);
   for (const [key, val] of Object.entries(def)) {
     const entry =
       "func" in val
@@ -111,6 +141,9 @@ export const RegisterDataController =
       const controllerMeta = GetMetadata(target, ControllerMeta);
       const fullLocation =
         `${target.location}/${entry.endpoint ?? key}`.replace(/\/+/g, "/");
+      const { filters }: Partial<Parameters.ListParameters> =
+        entry.options ?? {};
+      assertDeclaredFilters(meta, filters, `Route '${fullLocation}'`);
       RegisterRoute({
         callback: (ctx: Parameters.DataRequestContext) => {
           ctx.dataAPIEntry = entry;

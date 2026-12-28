@@ -30,6 +30,7 @@ import {
   type JoinedFieldSplit,
   splitJoinedFields,
 } from "./joined";
+import { assertDeclaredFilters } from "./filters";
 import { UnlockRequest } from "./validation";
 
 type ListOptions = Query.ListOptions;
@@ -267,6 +268,7 @@ export function List<T extends Record<string, any>>(
   reqCtx: RequestContext,
   { sorting, filters, db, options }: ListArguments,
 ): [sorted: Stream<T>, total: Datum<number>, deferredJoined: Set<string>] {
+  assertDeclaredFilters(meta, filters, `A list of '${meta.tableName}'`);
   const filterList = Object.entries(meta.filters).filter(
     ([name]) => filters && Object.hasOwn(filters, name),
   );

@@ -3,8 +3,11 @@
 import type { RequestContext } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 
-import type { DataAPIMeta } from "../metadata";
+import { AccessMode, type DataAPIMeta, GetEffectiveMode } from "../metadata";
+import type { FieldFilter } from "./field-types";
+import { parseFilter } from "./filters";
 import { isString } from "./guards";
+import { ownEntry } from "./meta-records";
 
 /**
  * Reads one field of a route's parameters from the request. `undefined` leaves
@@ -55,6 +58,34 @@ export const FromSearch = {
   strings: allFromSearch(toText),
 };
 
+/**
+ * Refuses with 400 a request that filters or sorts on a field whose access in
+ * `list` is write-only: the rows, their order and their count would reveal it.
+ */
+function assertNotWriteOnly(
+  meta: DataAPIMeta,
+  name: string,
+  use: "filterable" | "sortable",
+) {
+  const field = ownEntry(meta.fields, name);
+  assert(
+    !field || GetEffectiveMode(field, "list") !== AccessMode.WriteOnly,
+    400,
+    `Field is not ${use}.`,
+  );
+}
+
+/** The field a request sorts on. */
+export const sortKeyFromSearch: ParameterExtractor<string> = (
+  reqCtx,
+  meta,
+  key,
+) => {
+  const name = FromSearch.string(reqCtx, meta, key);
+  if (name) assertNotWriteOnly(meta, name, "sortable");
+  return name;
+};
+
 /** Refuses with 400 a page bound no database reads. */
 export function assertPageBounds(...bounds: (number | undefined)[]) {
   assert(
@@ -79,4 +110,21 @@ export function assertStorableIds(...ids: string[]) {
 export function assertRowId(id: string | undefined) {
   assert(id && isString(id), 400, "Missing id.");
   assertStorableIds(id);
+}
+
+/**
+ * What a request filters a field by, `undefined` when it does not. Answers 400
+ * when the field's access in `list` is write-only.
+ */
+export function filterFromSearch(
+  reqCtx: RequestContext,
+  meta: DataAPIMeta,
+  name: string,
+): FieldFilter | undefined {
+  const values = reqCtx.url.searchParams
+    .getAll(`filter_${name}`)
+    .map(parseFilter);
+  if (values.length === 0) return undefined;
+  assertNotWriteOnly(meta, name, "filterable");
+  return values.length === 1 ? values[0] : values;
 }
