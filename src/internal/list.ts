@@ -1,6 +1,5 @@
 /** @internal @packageDocumentation */
 
-import { getMetadata } from "@antelopejs/interface-database-decorators/common";
 import type { RequestContext } from "@antelopejs/interface-api";
 import {
   type Datum,
@@ -10,7 +9,6 @@ import {
   ValueProxy,
   type ValueProxyOrValue,
 } from "@antelopejs/interface-database";
-import { ModifiersStaticMetadata } from "@antelopejs/interface-database-decorators/modifiers/common";
 
 import type { Query } from "../components";
 import {
@@ -27,6 +25,7 @@ import { isObject } from "./guards";
 import { ownEntry } from "./meta-records";
 import {
   deferredJoinedFields,
+  fieldModifiers,
   Joined,
   type JoinedFieldSplit,
   splitJoinedFields,
@@ -80,12 +79,8 @@ function isHeldByKeyedModifier(meta: DataAPIMeta, field: string): boolean {
   const keyed = new Set(
     Array.from(meta.modifierKeys.keys(), (modifier) => modifier.name),
   );
-  return (
-    ownEntry(
-      getMetadata(meta.tableClass, ModifiersStaticMetadata).fields,
-      field,
-    )?.some(({ id }) => keyed.has(id)) ?? false
-  );
+  const joined = ownEntry(meta.fields, field)?.joined;
+  return fieldModifiers(meta, field, joined).some(({ id }) => keyed.has(id));
 }
 
 type FilterEntries = Array<

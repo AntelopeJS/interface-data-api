@@ -5,10 +5,11 @@ import {
   IsStream,
   type SchemaInstance,
   type Stream,
-  type ValueProxy,
+  ValueProxy,
 } from "@antelopejs/interface-database";
 
 import type { DataAPIMeta, ForeignJoinedRef, StoredRow } from "../metadata";
+import { heldJoinedFields } from "./joined";
 import { Get, pluckedTable, type TableRow, targetTable } from "./tables";
 
 export function Foreign(
@@ -227,7 +228,7 @@ function applyForeignJoinedStream(
       .lookup(remoteTable, tmpKey, remoteIndex)
       .map((row) => {
         const remote = row.key(tmpKey).default({});
-        const merged: Record<string, ValueProxy<any>> = {};
+        const merged = heldJoinedFields(row.key(foreignName), fields, remote);
         for (const field of fields) {
           merged[field.name] = remote.key(field.remoteField).default(null);
         }
@@ -253,17 +254,17 @@ function applyForeignJoinedDatum(
   let d = datum;
   for (const group of groups) {
     const remoteTable = targetTable(db, group);
-    d = d.do((row) =>
-      row.merge({
-        [group.name]: Get(
-          remoteTable,
-          row.key(group.localKey),
-          group.remoteIndex,
-        )
-          .key(group.remoteField)
-          .default(null),
-      }),
-    );
+    d = d.do((row) => {
+      const remote = Get(
+        remoteTable,
+        row.key(group.localKey),
+        group.remoteIndex,
+      );
+      return row.merge({
+        ...heldJoinedFields(row, [group], ValueProxy.constant<any>(remote)),
+        [group.name]: remote.key(group.remoteField).default(null),
+      });
+    });
   }
   return d;
 }
