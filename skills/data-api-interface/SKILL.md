@@ -116,6 +116,9 @@ This exposes `GET /tasks/get?id=`, `GET /tasks/list`, `POST /tasks/new`, `PUT /t
   routes. A `@ModelReference()` property holding a `@Model` instance is required too (`Query.GetModel`
   throws 500 without it). A controller derived from another data controller inherits it unless it
   declares its own.
+- A controller derived from another data controller (`Controller("/path", ParentAPI)`) serves all the
+  parent's routes when its definition is `{}`, and only the routes it names otherwise. To override one
+  route and keep the rest, spread them: `{ ...DefaultRoutes.All, list: customList }`.
 - Fields with no decorator are invisible to the API — neither returned nor writable; visibility
   requires `@Access`. `@Optional()` only registers a field as not-mandatory (it does not expose it).
 - `list` responds `{ results, total, offset, limit }`. `limit` defaults to 10 and is capped at 100
@@ -127,6 +130,8 @@ This exposes `GET /tasks/get?id=`, `GET /tasks/list`, `POST /tasks/new`, `PUT /t
   the raw query-string value — pass a custom filter function to cast for numeric ranges), and a custom
   filter receives it unchecked and defines its own modes. Only fields declared with `@Filter()` are
   filterable.
+  A request that filters or sorts on a field whose `list` access is `AccessMode.WriteOnly` answers 400.
+  A field with `@Filter()` and no `@Access` stays filterable, so never put `@Filter()` on a secret.
   Repeating a field's filter (`filter_age=ge:18&filter_age=lt:65`) keeps the rows passing them all;
   the route then receives a list of tuples for it (`FieldFilter`, read with `FilterValuesOf`).
   A tuple is `FilterValue = [value: string | boolean, mode: string]`: a request sends text, and a
@@ -139,7 +144,9 @@ This exposes `GET /tasks/get?id=`, `GET /tasks/list`, `POST /tasks/new`, `PUT /t
   forced read-only and to non-indexed sorting.
 - Route selection: pass a subset like `{ get: DefaultRoutes.Get, list: DefaultRoutes.List }` instead
   of `DefaultRoutes.All`; use `DefaultRoutes.WithOptions(route, options, endpoint)` to rename an
-  endpoint or preset parameter options.
+  endpoint or preset parameter options. A `filters` option may only name fields declared with
+  `@Filter()`: `@RegisterDataController()` throws on any other name, and `Query.List` throws on one a
+  route adds per request.
 - `@Access` accepts per-action overrides, e.g. `@Access(AccessMode.ReadOnly, { edit: AccessMode.ReadWrite })`.
   `GetEffectiveMode(field, action)` reads the mode a field has in one action.
 - A custom list route reads its page with `Query.ListPage(db, meta, query, options)` (`offset`,

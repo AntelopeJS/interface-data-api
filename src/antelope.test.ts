@@ -17,7 +17,7 @@ const mongodb: TestDatabase = {
   source: {
     type: "package",
     package: "@antelopejs/mongodb",
-    version: "1.10.0",
+    version: "1.11.0",
   },
   async config() {
     if (process.env.MONGO_URL) {
@@ -35,7 +35,7 @@ const postgres: TestDatabase = {
   source: {
     type: "package",
     package: "@antelopejs/postgres",
-    version: "0.4.15",
+    version: "0.5.0",
   },
   async config() {
     return {
@@ -50,7 +50,7 @@ const rethinkdb: TestDatabase = {
   source: {
     type: "package",
     package: "@antelopejs/rethinkdb",
-    version: "1.10.14",
+    version: "1.11.0",
   },
   async config() {
     return {
