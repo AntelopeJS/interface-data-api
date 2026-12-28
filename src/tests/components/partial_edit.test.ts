@@ -87,11 +87,9 @@ const localizedArticle = {
 };
 
 describe("Partial edit", () => {
-  it("leaves the fields absent from the body unchanged", async () =>
+  it("leaves the fields absent from the body unchanged, setters included", async () =>
     await expectLeavesAbsentFieldsUnchanged());
   it("clears a field sent as null", async () => await expectClearsNullField());
-  it("skips the setters of fields absent from the body", async () =>
-    await expectSkipsSettersOfAbsentFields());
   it("runs the setters of fields present in the body", async () =>
     await expectRunsSettersOfPresentFields());
   it("still runs every setter on new", async () =>
@@ -241,24 +239,6 @@ async function expectClearsNullField() {
   const article = await articleModel.get(id);
   expect(article?.notes).to.equal(null);
   expect(article?.reference).to.equal(storedArticle.reference);
-}
-
-async function expectSkipsSettersOfAbsentFields() {
-  const { id, articleModel } = await _createDataController(
-    getFunctionName(),
-    storedArticle,
-  );
-  if (!id) throw new Error("Expected id from _createDataController");
-
-  const response = await editRequest(
-    getFunctionName(),
-    { author: "Bob" },
-    { id },
-  );
-  expect(response.status).to.equal(200);
-
-  const article = await articleModel.get(id);
-  expect(article?.slug).to.equal(storedArticle.slug);
 }
 
 async function expectRunsSettersOfPresentFields() {

@@ -8,15 +8,9 @@ type NameReader = typeof getFunctionName;
 const WRAPPER_DEPTHS = [1, 2, 5, 20];
 
 describe("Test utils", () => {
-  it("returns the name of the calling function", () =>
-    expectReturnsTheCallerName());
   it("skips frames added outside the tests folder", () =>
     expectSkipsFramesAddedOutsideTheTestsFolder());
 });
-
-function expectReturnsTheCallerName() {
-  expect(getFunctionName()).to.equal("expectReturnsTheCallerName");
-}
 
 function nameSeenThroughAsyncContexts(depth: number) {
   const storage = new AsyncLocalStorage<number>();

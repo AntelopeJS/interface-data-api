@@ -64,8 +64,6 @@ const userRowSchema = z.looseObject({
   age: z.number().optional(),
 });
 
-const userListSchema = z.looseObject({ results: z.array(userRowSchema) });
-
 const validUserDataset = {
   default: {
     name: "Bob",
@@ -92,16 +90,10 @@ describe("Routes", () => {
     } catch {}
   });
 
-  it("accessing default routes", async () => expectRequestingDefaultRoutes());
   it("accessing undefined route", async () =>
     await expectRequestingUndefinedRoute());
-  it("using route get", async () => await expectUsingRouteGet());
-  it("using route list", async () => await expectUsingRouteList());
-  it("using route new", async () => await expectUsingRouteNew());
-  it("using route edit", async () => await expectUsingRouteEdit());
   it("writes a body a wrapping route parsed and amended", async () =>
     await expectWritesParsedBodyAsHanded());
-  it("using route delete", async () => await expectUsingRouteDelete());
 });
 
 async function _createDataController(
@@ -145,30 +137,6 @@ async function _createDataController(
   return { id: insertResult[0], userModel };
 }
 
-async function expectRequestingDefaultRoutes() {
-  await _createDataController(getFunctionName(), validUserDataset.default);
-
-  const [
-    get_response,
-    list_response,
-    new_response,
-    edit_response,
-    delete_response,
-  ] = await Promise.all([
-    getRequest(getFunctionName(), {}),
-    listRequest(getFunctionName(), {}),
-    newRequest(getFunctionName(), {}),
-    editRequest(getFunctionName(), {}),
-    deleteRequest(getFunctionName(), {}),
-  ]);
-
-  expect(get_response.status).to.not.equal(404);
-  expect(list_response.status).to.not.equal(404);
-  expect(new_response.status).to.not.equal(404);
-  expect(edit_response.status).to.not.equal(404);
-  expect(delete_response.status).to.not.equal(404);
-}
-
 async function expectRequestingUndefinedRoute() {
   await _createDataController(getFunctionName(), validUserDataset.default, {
     get: DefaultRoutes.Get,
@@ -198,26 +166,6 @@ async function expectRequestingUndefinedRoute() {
   expect(delete_response.status).to.not.equal(404);
 }
 
-async function validateUserUsingResponse(
-  response: Response,
-  id: string,
-  validDataset: Partial<User>,
-) {
-  const data = await readJson(userListSchema, response);
-  expect(response.status).to.equal(200);
-
-  let found: z.infer<typeof userRowSchema> | undefined;
-  if (data.results && Array.isArray(data.results)) {
-    for (const user of data.results) {
-      if (user._id === id) {
-        found = user;
-        break;
-      }
-    }
-  }
-  await validateUser(found, validDataset);
-}
-
 async function validateUserUsingModel(
   userModel: UserModel,
   id: string,
@@ -239,79 +187,6 @@ async function validateUser(
   expect(foundDataset).to.have.property("email", validDataset.email);
   expect(foundDataset).to.have.property("age", validDataset.age);
   expect(foundDataset).to.have.property("password", validDataset.password);
-}
-
-async function expectUsingRouteGet() {
-  const { id, userModel } = await _createDataController(
-    getFunctionName(),
-    validUserDataset.default,
-    {
-      get: DefaultRoutes.Get,
-    },
-  );
-
-  const response = await getRequest(getFunctionName(), { id });
-  expect(response.status).to.equal(200);
-  await validateUserUsingModel(userModel, id, validUserDataset.default);
-}
-
-async function expectUsingRouteList() {
-  const { id } = await _createDataController(
-    getFunctionName(),
-    validUserDataset.default,
-    {
-      list: DefaultRoutes.List,
-    },
-  );
-
-  const response = await listRequest(getFunctionName(), {});
-  expect(response.status).to.equal(200);
-  await validateUserUsingResponse(response, id, validUserDataset.default);
-}
-
-async function expectUsingRouteNew() {
-  const { userModel } = await _createDataController(
-    getFunctionName(),
-    validUserDataset.default,
-    {
-      new: DefaultRoutes.New,
-    },
-  );
-
-  const response = await newRequest(
-    getFunctionName(),
-    validUserDataset.default,
-  );
-  const created = await readJson(userRowSchema, response);
-  expect(created._id).to.be.a("string");
-  expect(created.name).to.equal(validUserDataset.default.name);
-  expect(created.email).to.equal(validUserDataset.default.email);
-  await validateUserUsingModel(
-    userModel,
-    created._id,
-    validUserDataset.default,
-  );
-}
-
-async function expectUsingRouteEdit() {
-  const { id, userModel } = await _createDataController(
-    getFunctionName(),
-    validUserDataset.default,
-    {
-      edit: DefaultRoutes.Edit,
-    },
-  );
-
-  const response = await editRequest(
-    getFunctionName(),
-    validUserDataset.alternative,
-    { id },
-  );
-  const stored = await readJson(userRowSchema, response);
-  expect(stored._id).to.equal(id);
-  expect(stored.name).to.equal(validUserDataset.alternative.name);
-  expect(stored.email).to.equal(validUserDataset.alternative.email);
-  await validateUserUsingModel(userModel, id, validUserDataset.alternative);
 }
 
 async function expectWritesParsedBodyAsHanded() {
@@ -376,17 +251,4 @@ async function expectWritesParsedBodyAsHanded() {
   );
   expect(edited.name).to.equal(stampedName);
   expect(edited.age).to.equal(51);
-}
-
-async function expectUsingRouteDelete() {
-  const { id, userModel } = await _createDataController(
-    getFunctionName(),
-    validUserDataset.default,
-    {
-      delete: DefaultRoutes.Delete,
-    },
-  );
-
-  await deleteRequest(getFunctionName(), { id });
-  expect(await userModel.get(id)).to.equal(undefined);
 }

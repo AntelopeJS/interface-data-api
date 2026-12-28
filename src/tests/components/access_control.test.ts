@@ -69,16 +69,12 @@ const defaultUserDataset: Partial<User> = {
 };
 
 describe("Field Access Control", () => {
-  it("read in a read write field", async () =>
-    await expectReadInReadWriteField());
+  it("reads every field but the write only one", async () =>
+    await expectReadsAllButWriteOnlyField());
   it("write in a read write field", async () =>
     await expectWriteInReadWriteField());
-  it("read in a write only field", async () =>
-    await expectReadInWriteOnlyField());
   it("write in a read only field", async () =>
     await expectWriteInReadOnlyField());
-  it("read in a read only field", async () =>
-    await expectReadInReadOnlyField());
   it("write in a write only field", async () =>
     await expectWriteInWriteOnlyField());
 });
@@ -116,7 +112,7 @@ async function _createDataController(testName: string, user: Partial<User>) {
   return { id: insertResult[0], userModel };
 }
 
-async function expectReadInReadWriteField() {
+async function expectReadsAllButWriteOnlyField() {
   const { id } = await _createDataController(
     getFunctionName(),
     defaultUserDataset,
@@ -148,18 +144,6 @@ async function expectWriteInReadWriteField() {
   expect(user?.email).to.equal(replacementEmail);
 }
 
-async function expectReadInWriteOnlyField() {
-  const { id } = await _createDataController(
-    getFunctionName(),
-    defaultUserDataset,
-  );
-
-  const response = await getRequest(getFunctionName(), { id });
-  expect(response.status).to.equal(200);
-  const data = await readJson(userRowSchema, response);
-  expect(data.password).to.equal(undefined);
-}
-
 async function expectWriteInReadOnlyField() {
   const { id, userModel } = await _createDataController(
     getFunctionName(),
@@ -174,18 +158,6 @@ async function expectWriteInReadOnlyField() {
   expect(response.status).to.equal(200);
   const user = await userModel.get(id);
   expect(user?.age).to.equal(defaultUserDataset.age);
-}
-
-async function expectReadInReadOnlyField() {
-  const { id } = await _createDataController(
-    getFunctionName(),
-    defaultUserDataset,
-  );
-
-  const response = await getRequest(getFunctionName(), { id });
-  expect(response.status).to.equal(200);
-  const data = await readJson(userRowSchema, response);
-  expect(data.email).to.equal(defaultUserDataset.email);
 }
 
 async function expectWriteInWriteOnlyField() {

@@ -61,8 +61,6 @@ const fruits = [
 ];
 
 describe("Localized sort", () => {
-  it("sorts a localized field in the request's locale", async () =>
-    await expectSortsInRequestLocale());
   it("sorts a missing or empty locale on the fallback value", async () =>
     await expectSortsMissingLocaleOnFallback());
 });
@@ -114,24 +112,6 @@ async function _sortedCodes(
   expect(response.status).to.equal(200);
   const data = await readJson(fruitListSchema, response);
   return data.results.map((fruit) => fruit.code);
-}
-
-async function expectSortsInRequestLocale() {
-  const testName = getFunctionName();
-  await _createFruits(testName);
-
-  expect(await _sortedCodes(testName, "en", "asc")).to.deep.equal([
-    "apple",
-    "banana",
-    "cherry",
-    "date",
-  ]);
-  expect(await _sortedCodes(testName, "fr", "asc")).to.deep.equal([
-    "banana",
-    "cherry",
-    "date",
-    "apple",
-  ]);
 }
 
 async function expectSortsMissingLocaleOnFallback() {

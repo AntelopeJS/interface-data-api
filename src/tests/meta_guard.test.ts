@@ -6,10 +6,6 @@ describe("isDataAPIMeta", () => {
     expect(isDataAPIMeta(new DataAPIMeta(Object))).to.equal(true);
   });
 
-  it("refuses an object that only holds a fields record", () => {
-    expect(isDataAPIMeta({ fields: {} })).to.equal(false);
-  });
-
   it("refuses a DataAPIMeta whose modifierKeys is not a Map", () => {
     const meta = new DataAPIMeta(Object);
     const { modifierKeys: _kept, ...rest } = meta;

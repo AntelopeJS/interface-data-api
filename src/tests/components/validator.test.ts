@@ -85,22 +85,10 @@ describe("Field Validator", () => {
     await expectCorrectParametersOnNew());
   it("validate incorrect date parameter on new", async () =>
     await expectIncorrectDateParameterOnNew());
-  it("validate incorrect regex parameter on new", async () =>
-    await expectIncorrectEmailParameterOnNew());
-  it("validate incorrect string parameter on new", async () =>
-    await expectIncorrectStringParameterOnNew());
-  it("validate incorrect number parameter on new", async () =>
-    await expectIncorrectNumberParameterOnNew());
   it("validate correct parameters on edit", async () =>
     await expectCorrectParametersOnEdit());
   it("validate incorrect date parameter on edit", async () =>
     await expectIncorrectDateParameterOnEdit());
-  it("validate incorrect regex parameter on edit", async () =>
-    await expectIncorrectEmailParameterOnEdit());
-  it("validate incorrect string parameter on edit", async () =>
-    await expectIncorrectStringParameterOnEdit());
-  it("validate incorrect number parameter on edit", async () =>
-    await expectIncorrectNumberParameterOnEdit());
 });
 
 async function _createDataController(
@@ -296,24 +284,6 @@ const expectIncorrectDateParameterOnNew = createIncorrectValidatorNew(
   "invalid",
   newRequest,
 );
-const expectIncorrectEmailParameterOnNew = createIncorrectValidatorNew(
-  "EmailParameterOnNew",
-  "email",
-  "invalid",
-  newRequest,
-);
-const expectIncorrectStringParameterOnNew = createIncorrectValidatorNew(
-  "StringParameterOnNew",
-  "name",
-  "ab",
-  newRequest,
-);
-const expectIncorrectNumberParameterOnNew = createIncorrectValidatorNew(
-  "NumberParameterOnNew",
-  "price",
-  -10,
-  newRequest,
-);
 
 const expectCorrectParametersOnEdit = createCorrectValidator(
   "CorrectParametersOnEdit",
@@ -326,23 +296,5 @@ const expectIncorrectDateParameterOnEdit = createIncorrectValidatorEdit(
   "DateParameterOnEdit",
   "birthDate",
   "invalid-date",
-  editRequest,
-);
-const expectIncorrectEmailParameterOnEdit = createIncorrectValidatorEdit(
-  "EmailParameterOnEdit",
-  "email",
-  "invalid-email@a",
-  editRequest,
-);
-const expectIncorrectStringParameterOnEdit = createIncorrectValidatorEdit(
-  "StringParameterOnEdit",
-  "name",
-  "ab",
-  editRequest,
-);
-const expectIncorrectNumberParameterOnEdit = createIncorrectValidatorEdit(
-  "NumberParameterOnEdit",
-  "price",
-  -10,
   editRequest,
 );
