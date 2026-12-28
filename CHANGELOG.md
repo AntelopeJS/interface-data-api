@@ -1,5 +1,68 @@
 # Changelog
 
+## v0.10.0
+
+[compare changes](https://github.com/AntelopeJS/interface-data-api/compare/v0.9.3...v0.10.0)
+
+### 🚀 Enhancements
+
+- **controllers:** Serve and filter only what a controller declares, on interface-database 0.5 ([#247](https://github.com/AntelopeJS/interface-data-api/pull/247))
+
+### 🔥 Performance
+
+- **list:** Look up a joined field keyed by a relation on the returned page only ([#235](https://github.com/AntelopeJS/interface-data-api/pull/235))
+- **foreign:** Read the joined fields of a relation's target with one lookup per remote row ([#239](https://github.com/AntelopeJS/interface-data-api/pull/239))
+- **list:** Run the filters on stored fields before the joined and computed ones ([#242](https://github.com/AntelopeJS/interface-data-api/pull/242))
+
+### 🩹 Fixes
+
+- **routes:** Refuse bad page bounds and ids, and fix filters and missing relations ([#233](https://github.com/AntelopeJS/interface-data-api/pull/233))
+- **metadata:** Stop derived controllers from sharing field settings, and narrow what edit writes ([#234](https://github.com/AntelopeJS/interface-data-api/pull/234))
+- **foreign:** Answer a list with a missing related row on RethinkDB ([#241](https://github.com/AntelopeJS/interface-data-api/pull/241))
+- **routes:** Ignore a field without access before validating, and answer 400 to every unlisted pluck mode ([#245](https://github.com/AntelopeJS/interface-data-api/pull/245))
+- **modifiers:** Filter on fields without a modifier key, and unlock the remote fields that @Joined reads ([#246](https://github.com/AntelopeJS/interface-data-api/pull/246))
+
+### 📖 Documentation
+
+- **changelog:** Add the upgrade notes of 0.9.3 ([#230](https://github.com/AntelopeJS/interface-data-api/pull/230))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#232](https://github.com/AntelopeJS/interface-data-api/pull/232))
+- **deps:** Update the AntelopeJS module locks ([#244](https://github.com/AntelopeJS/interface-data-api/pull/244))
+- **package:** Leave the compiled tests out of the npm package ([#238](https://github.com/AntelopeJS/interface-data-api/pull/238))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#231](https://github.com/AntelopeJS/interface-data-api/pull/231))
+- **deps:** Update pnpm to v10.34.10 ([#237](https://github.com/AntelopeJS/interface-data-api/pull/237))
+- **deps:** Update dependency @antelopejs/interface-api to v0.4.2 ([#236](https://github.com/AntelopeJS/interface-data-api/pull/236))
+- **deps:** Update non-major dependencies ([#240](https://github.com/AntelopeJS/interface-data-api/pull/240))
+
+### ✅ Tests
+
+- Delete the tests that repeat others, and build consumers in the merge queue only ([#243](https://github.com/AntelopeJS/interface-data-api/pull/243))
+
+#### ⚠️ Breaking Changes
+
+- **controllers:** Serve and filter only what a controller declares, on interface-database 0.5 ([#247](https://github.com/AntelopeJS/interface-data-api/pull/247))
+
+  - A controller derived from another data controller serves only the
+  routes its definition names. An empty definition, `{}`, still serves
+  every route of the parent. To change one route and keep the others,
+  write `{ ...DefaultRoutes.All, list: customList }`. The module logs the
+  routes a definition leaves out at start.
+  - A request that filters or sorts on a field whose `list` access is
+  `AccessMode.WriteOnly` answers `400`.
+  - A route filter on a field that no `@Filter` declares stops the module
+  at start. Declare the field, or remove the filter.
+  - A list no longer holds localized, encrypted or hashed fields that
+  `@Listable` leaves out.
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.9.3
 
 [compare changes](https://github.com/AntelopeJS/interface-data-api/compare/v0.9.2...v0.9.3)
