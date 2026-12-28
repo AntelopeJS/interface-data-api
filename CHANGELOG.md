@@ -4,6 +4,11 @@
 
 [compare changes](https://github.com/AntelopeJS/interface-data-api/compare/v0.9.3...v0.10.0)
 
+### ⚠️ Upgrade notes
+
+- A custom route that calls `Query.List` with `exposeDeferredJoined: true` now also receives, in the third element of the answer, a `@Joined` field whose key is a `@Foreign` field. Resolve the names of that element before the relations, as the docs say, or the route loses the joined value.
+- On MongoDB, a list whose relation target joins both `name` and `name.x` from the same remote row now answers `500` with a path collision. `name.x` used to read `null` there. Join only one of the two paths.
+
 ### 🚀 Enhancements
 
 - **controllers:** Serve and filter only what a controller declares, on interface-database 0.5 ([#247](https://github.com/AntelopeJS/interface-data-api/pull/247))
