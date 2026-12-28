@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Controller } from "@antelopejs/interface-api";
 import { Schema } from "@antelopejs/interface-database";
 import { GetMetadata } from "@antelopejs/interface-core";
+import { Query } from "../../components";
 import {
   DataController,
   DefaultRoutes,
@@ -50,6 +51,12 @@ class Author extends Table {
 
   @Field("string")
   declare name: string;
+
+  @Field("string")
+  declare email: string;
+
+  @Field("string")
+  declare mentorId: string;
 }
 class AuthorModel extends BasicDataModel(Author, authorTableName) {}
 
@@ -83,17 +90,32 @@ const shelfListedSchema = z.looseObject({
       _id: z.string(),
       title: z.string(),
       authorName: z.string().nullable(),
+      authorEmail: z.string().nullable(),
     })
     .nullable(),
 });
 
 const shelfListSchema = z.looseObject({ results: z.array(shelfListedSchema) });
 
+const mentoredShelfListSchema = z.array(
+  z.looseObject({
+    book: z.looseObject({
+      title: z.string().optional(),
+      mentorName: z.string().nullable(),
+    }),
+  }),
+);
+
 const orphanBookId = "orphan-book-id";
+const bobId = "author-bob";
 
 describe("Foreign relation with @Joined target label", () => {
   it("resolves a joined label through a relation in list", async () =>
     await expectResolvesJoinedLabelInList());
+  it("reads the labels of one remote row with one lookup in list", async () =>
+    await expectReadsOneRemoteRowOnce());
+  it("resolves a label keyed by a joined field declared after one it keys", async () =>
+    await expectResolvesLabelKeyedByJoinedField());
   it("returns null relation for an orphan foreign key", async () =>
     await expectReturnsNullForOrphanRelation());
   it("resolves a joined label through a relation in get", async () =>
@@ -132,6 +154,13 @@ async function _setup(testName: string) {
       remoteField: "name",
     })
     declare authorName: string;
+
+    @Joined({
+      table: authorTableName,
+      localKey: "authorId",
+      remoteField: "email",
+    })
+    declare authorEmail: string;
   }
 
   const bookMeta = GetMetadata(_BookTargetAPI, DataAPIMeta);
@@ -155,7 +184,7 @@ async function _setup(testName: string) {
       bookTableName,
       undefined,
       false,
-      ["_id", "title", "authorName"],
+      ["_id", "title", "authorName", "authorEmail"],
       undefined,
       bookMeta,
     )
@@ -166,14 +195,18 @@ async function _setup(testName: string) {
   await RegisterSchema(schemaName);
   await _dropTables();
 
+  return { ShelfAPI: _ShelfAPI, ...(await _seedTables()) };
+}
+
+async function _seedTables() {
   const schemaInstance = getSchemaInstance(schemaName);
   const authorModel = new AuthorModel(schemaInstance);
   const bookModel = new BookModel(schemaInstance);
   const shelfModel = new ShelfModel(schemaInstance);
 
   const authorIdsRecord = await authorModel.insert([
-    { name: "Alice Carter" },
-    { name: "Bob Stone" },
+    { name: "Alice Carter", email: "alice@example.com", mentorId: bobId },
+    { _id: bobId, name: "Bob Stone", email: "bob@example.com" },
   ]);
   const authorIds = Object.values(authorIdsRecord);
 
@@ -190,7 +223,7 @@ async function _setup(testName: string) {
   ]);
   const shelfIds = Object.values(shelfIdsRecord);
 
-  return { authorIds, bookIds, shelfIds };
+  return { shelfIds, shelfModel };
 }
 
 async function _dropTables() {
@@ -214,12 +247,73 @@ async function expectResolvesJoinedLabelInList() {
   expect(alpha?.book?.authorName).to.equal("Alice Carter");
   expect(Object.keys(alpha?.book ?? {}).sort()).to.deep.equal([
     "_id",
+    "authorEmail",
     "authorName",
     "title",
   ]);
 
   const beta = data.results.find((s) => s.book?.title === "Beta Stories");
   expect(beta?.book?.authorName).to.equal("Bob Stone");
+}
+
+async function expectReadsOneRemoteRowOnce() {
+  const { ShelfAPI, shelfModel } = await _setup(getFunctionName());
+  const relations = Query.Foreign(
+    shelfModel.database,
+    GetMetadata(ShelfAPI, DataAPIMeta),
+    shelfModel.table,
+  );
+  const lookups = relations.build().filter(({ stage }) => stage === "lookup");
+  expect(lookups, "the books, then their authors").to.have.lengthOf(2);
+
+  const response = await listRequest(getFunctionName(), {});
+  const data = await readJson(shelfListSchema, response);
+  const alpha = data.results.find((s) => s.book?.title === "Alpha Rising");
+  expect(alpha?.book?.authorName).to.equal("Alice Carter");
+  expect(alpha?.book?.authorEmail).to.equal("alice@example.com");
+}
+
+async function expectResolvesLabelKeyedByJoinedField() {
+  const { shelfModel } = await _setup(getFunctionName());
+  const bookMeta = new DataAPIMeta(Book);
+  bookMeta.schemaName = schemaName;
+  bookMeta
+    .setJoined("mentorEmail", {
+      table: authorTableName,
+      localKey: "mentorId",
+      remoteField: "email",
+    })
+    .setJoined("mentorId", {
+      table: authorTableName,
+      localKey: "authorId",
+      remoteField: "mentorId",
+    })
+    .setJoined("mentorName", {
+      table: authorTableName,
+      localKey: "mentorId",
+      remoteField: "name",
+    });
+  const shelfMeta = new DataAPIMeta(Shelf);
+  shelfMeta.schemaName = schemaName;
+  shelfMeta.setForeign(
+    "book",
+    bookTableName,
+    undefined,
+    false,
+    undefined,
+    undefined,
+    bookMeta,
+  );
+
+  const rows = await Query.Foreign(
+    shelfModel.database,
+    shelfMeta,
+    shelfModel.table,
+  ).run();
+  const alpha = mentoredShelfListSchema
+    .parse(rows)
+    .find(({ book }) => book.title === "Alpha Rising");
+  expect(alpha?.book.mentorName).to.equal("Bob Stone");
 }
 
 async function expectReturnsNullForOrphanRelation() {
