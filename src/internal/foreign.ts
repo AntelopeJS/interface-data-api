@@ -198,7 +198,8 @@ function sharedLookups(fields: ForeignJoinedRef[]): ForeignJoinedRef[][] {
  * target's physical columns, so a joined label would come back empty; here we
  * resolve them with one second lookup per remote row, keyed on the target's
  * (already plucked) local key, then merge them back into the relation object.
- * For an orphan foreign key the merge yields `{ [joined]: null }`: the
+ * For an orphan foreign key the merge yields `null` on a database that refuses
+ * to merge into a missing relation, and `{ [joined]: null }` on the others: the
  * database DSL has no value-level conditional to null the relation here, so
  * {@link Validation.Unlock} normalizes it back to a null relation.
  */
@@ -220,7 +221,7 @@ function applyForeignJoinedStream(
     s = s
       .map((row) =>
         row.merge({
-          [tmpKey]: row.key(foreignName).key(localKey),
+          [tmpKey]: row.key(foreignName).key(localKey).default(null),
         }),
       )
       .lookup(remoteTable, tmpKey, remoteIndex)
@@ -230,7 +231,9 @@ function applyForeignJoinedStream(
         for (const field of fields) {
           merged[field.name] = remote.key(field.remoteField).default(null);
         }
-        return row.merge({ [foreignName]: row.key(foreignName).merge(merged) });
+        return row.merge({
+          [foreignName]: row.key(foreignName).merge(merged).default(null),
+        });
       })
       .without(tmpKey);
   }

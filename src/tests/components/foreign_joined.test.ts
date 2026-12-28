@@ -99,10 +99,12 @@ const shelfListSchema = z.looseObject({ results: z.array(shelfListedSchema) });
 
 const mentoredShelfListSchema = z.array(
   z.looseObject({
-    book: z.looseObject({
-      title: z.string().optional(),
-      mentorName: z.string().nullable(),
-    }),
+    book: z
+      .looseObject({
+        title: z.string().optional(),
+        mentorName: z.string().nullable(),
+      })
+      .nullable(),
   }),
 );
 
@@ -312,8 +314,8 @@ async function expectResolvesLabelKeyedByJoinedField() {
   ).run();
   const alpha = mentoredShelfListSchema
     .parse(rows)
-    .find(({ book }) => book.title === "Alpha Rising");
-  expect(alpha?.book.mentorName).to.equal("Bob Stone");
+    .find(({ book }) => book?.title === "Alpha Rising");
+  expect(alpha?.book?.mentorName).to.equal("Bob Stone");
 }
 
 async function expectReturnsNullForOrphanRelation() {
