@@ -18,6 +18,7 @@ import {
   lock,
   type OneWayModifier,
   toPlainData,
+  type TwoWayModifier,
   unlock,
   unlockrequest,
 } from "@antelopejs/interface-database-decorators/modifiers/common";
@@ -33,10 +34,13 @@ import type {
   FieldParseResult,
   FieldValidationResult,
   FieldValue,
+  ForeignJoinedRef,
   StoredValue,
 } from "./field-types";
 import { controllerField } from "./prototypes";
-import { isFieldValues, isObject, isWriteValue } from "./guards";
+import { isClass, isFieldValues, isObject, isWriteValue } from "./guards";
+import { fieldModifiers, heldJoinedKey, joinedModifiers } from "./joined";
+import { ownEntry } from "./meta-records";
 
 type RequestBody = Validation.RequestBody;
 
@@ -65,6 +69,12 @@ function relatedRow(plain: PlainRow<any>, keys: string[]) {
 function isStoredList(value: StoredValue): value is readonly StoredValue[] {
   return Array.isArray(value);
 }
+
+/** Whether a row value is the one row a relation resolved to. */
+function isRelatedRow(value: StoredValue): value is StoredRow {
+  return isObject(value) && !isStoredList(value) && !(value instanceof Date);
+}
+
 type WrittenBody = Validation.WrittenBody;
 
 /**
@@ -74,6 +84,13 @@ type WrittenBody = Validation.WrittenBody;
  * then finds nothing under the key.
  */
 type KeyedModifier = Constructible<OneWayModifier<any, [key: unknown]>>;
+
+/** Whether a modifier class reads back what it locks. */
+function isTwoWayModifier(
+  value: Function,
+): value is Constructible<TwoWayModifier<any, any[]>> {
+  return isClass(value) && "unlock" in value.prototype;
+}
 
 /** Normalizes the outcome of a field validator to a parse result. */
 export function toParseResult(
@@ -195,6 +212,31 @@ function isMissingRelation(
   return key === null || key === undefined;
 }
 
+/**
+ * Gives each of the joined fields a modifier holds its unlocked value, read
+ * from the locked remote value the lookup left in the row's `_internal`.
+ */
+function unlockJoined(
+  obj: DataControllerInstance,
+  meta: DataAPIMeta,
+  row: StoredRow,
+  fields: Pick<ForeignJoinedRef, "name" | "tableClass" | "remoteField">[],
+) {
+  if (!isObject(row._internal)) return;
+  const internal = new Map<string, unknown>(Object.entries(row._internal));
+  for (const field of fields) {
+    const held = internal.get(heldJoinedKey(field.name));
+    if (!field.tableClass || !held || !joinedModifiers(field).length) continue;
+    const remote = fromDatabase(held, field.tableClass);
+    for (const [modifier, key] of meta.modifierKeys) {
+      const keyed: KeyedModifier = modifier;
+      unlock(remote, keyed, undefined, ...controllerField(obj, key));
+    }
+    const unlocked: StoredRow = toPlainData(remote);
+    row[field.name] = ownEntry(unlocked, field.remoteField) ?? null;
+  }
+}
+
 export function Unlock(
   obj: DataControllerInstance,
   meta: DataAPIMeta,
@@ -212,6 +254,16 @@ export function Unlock(
             isObject(entry) ? fromDatabase(entry, foreignSchema) : entry,
           )
         : fromDatabase(related, foreignSchema);
+    }
+  }
+  const joined = Object.entries(meta.fields).flatMap(([name, field]) =>
+    field.joined ? [{ ...field.joined, name }] : [],
+  );
+  unlockJoined(obj, meta, dbData, joined);
+  for (const [name, { foreign }] of Object.entries(meta.fields)) {
+    const related = dbData[name];
+    if (foreign?.[6] && isRelatedRow(related)) {
+      unlockJoined(obj, meta, related, foreign[6]);
     }
   }
   for (const [modifier, field] of meta.modifierKeys.entries()) {
@@ -237,12 +289,34 @@ export function UnlockRequest<T extends {}, K extends keyof T>(
   row: ValueProxy<T>,
   field: K,
 ): ValueProxy<T[K]> {
-  const modifiers = Array.from(meta.modifierKeys.entries()).map(
+  const name = String(field);
+  const joined = ownEntry(meta.fields, name)?.joined;
+  const unkeyed = fieldModifiers(meta, name, joined)
+    .map(({ modifier }) => modifier.constructor)
+    .filter(isTwoWayModifier)
+    .map((modifier) => ({ modifier, args: [] }));
+  const keyed = Array.from(meta.modifierKeys.entries()).map(
     ([modifier, field]) => ({
       modifier,
       args: controllerField(obj, field),
     }),
   );
+  const modifiers = [...unkeyed, ...keyed];
+  if (joined?.tableClass && unkeyed.length > 0) {
+    const held = row
+      .cast<any>()
+      .key("_internal")
+      .key(heldJoinedKey(name))
+      .cast<StoredRow>();
+    return unlockrequest<StoredRow, string>(
+      joined.tableClass,
+      held,
+      joined.remoteField,
+      modifiers,
+    )
+      .default(null)
+      .cast<T[K]>();
+  }
   return unlockrequest<T, K>(meta.tableClass, row, field, modifiers);
 }
 
