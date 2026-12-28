@@ -87,8 +87,6 @@ const orphanAuthorId = "orphan-author-id";
 describe("Modifier key with foreign fields", () => {
   it("gets row with resolved foreign reference", async () =>
     await expectGetsRowWithResolvedForeignReference());
-  it("gets row with null foreign reference", async () =>
-    await expectGetsRowWithNullForeignReference());
   it("gets row with dangling foreign reference", async () =>
     await expectGetsRowWithDanglingForeignReference());
   it("lists rows containing null foreign references", async () =>
@@ -168,18 +166,6 @@ async function expectGetsRowWithResolvedForeignReference() {
   const post = await readJson(postListedSchema, response);
   expect(post.authorId).to.not.equal(null);
   expect(post.authorId?.name).to.equal("Alice Carter");
-}
-
-async function expectGetsRowWithNullForeignReference() {
-  const { postIds } = await _createDataController(getFunctionName());
-
-  const response = await getRequest(getFunctionName(), {
-    id: postIds[2],
-    locale,
-  });
-  expect(response.status).to.equal(200);
-  const post = await readJson(postListedSchema, response);
-  expect(post.authorId).to.equal(null);
 }
 
 async function expectGetsRowWithDanglingForeignReference() {

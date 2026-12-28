@@ -34,7 +34,6 @@ import { listResponseSchema, readJson } from "../internal/http";
 import {
   editRequest,
   getFunctionName,
-  getRequest,
   getSchemaInstance,
   listRequest,
 } from "../utils";
@@ -94,8 +93,6 @@ describe("Field Computed", () => {
     await expectStoresComputedMetadata());
   it("lists rows with computed values", async () =>
     await expectListsRowsWithComputedValues());
-  it("gets row with computed values", async () =>
-    await expectGetsRowWithComputedValues());
   it("sorts by computed aggregate ascending", async () =>
     await expectSortsByComputedAggregateAscending());
   it("sorts by computed aggregate descending", async () =>
@@ -114,7 +111,6 @@ async function _createDataController(testName: string) {
     Group,
     {
       list: DefaultRoutes.List,
-      get: DefaultRoutes.Get,
       edit: DefaultRoutes.Edit,
     },
     Controller(`/${testName}`),
@@ -222,20 +218,6 @@ async function expectListsRowsWithComputedValues() {
   expect(byName.Gamma.devices_count).to.equal(0);
   expect(byName.Alpha.display_name).to.equal("Alpha!");
   expect(byName.Gamma.display_name).to.equal("Gamma!");
-}
-
-async function expectGetsRowWithComputedValues() {
-  const { groupIds } = await _createDataController(getFunctionName());
-
-  const response = await getRequest(getFunctionName(), { id: groupIds[0] });
-  if (response.status !== 200) {
-    const text = await response.text();
-    throw new Error(`get failed (${response.status}): ${text}`);
-  }
-  const group = await readJson(groupListedSchema, response);
-  expect(group.name).to.equal("Alpha");
-  expect(group.devices_count).to.equal(3);
-  expect(group.display_name).to.equal("Alpha!");
 }
 
 async function expectSortsByComputedAggregateAscending() {

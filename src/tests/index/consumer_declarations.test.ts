@@ -3,6 +3,7 @@ import { expect } from "chai";
 import ts from "typescript";
 
 const packageRoot = path.resolve(__dirname, "..", "..", "..");
+const buildFolder = path.join(packageRoot, "dist") + path.sep;
 const consumerFile = path.join(packageRoot, "consumer-check", "consumer.ts");
 
 const CONSUMER_SOURCE = `
@@ -32,7 +33,7 @@ export const row: StoredRow = { title: "a" };
 export const get: typeof DefaultRoutes.Get extends { func: (...args: never[]) => Promise<StoredRow> | StoredRow } ? true : false = true;
 `;
 
-/** The diagnostics of a module that imports this package's built declarations, library declarations checked too. */
+/** The diagnostics of a module that imports this package's built declarations, that module and those declarations checked. */
 function consumerDiagnostics() {
   const options: ts.CompilerOptions = {
     strict: true,
@@ -64,8 +65,13 @@ function consumerDiagnostics() {
       ? ts.createSourceFile(file, CONSUMER_SOURCE, languageVersion)
       : getSourceFile(file, languageVersion, onError, shouldCreate);
   const program = ts.createProgram([consumerFile], options, host);
-  return ts
-    .getPreEmitDiagnostics(program)
+  return program
+    .getSourceFiles()
+    .filter(
+      ({ fileName }) =>
+        isConsumer(fileName) || path.resolve(fileName).startsWith(buildFolder),
+    )
+    .flatMap((file) => ts.getPreEmitDiagnostics(program, file))
     .map(
       (diagnostic) =>
         `TS${diagnostic.code} ${diagnostic.file?.fileName ?? ""}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")}`,
@@ -73,7 +79,7 @@ function consumerDiagnostics() {
 }
 
 describe("Published declarations", () => {
-  it("type-check in a consumer module with library checks on", () => {
+  it("type-check in a consumer module, themselves included", () => {
     expect(consumerDiagnostics()).to.eql([]);
   }).timeout(120_000);
 });

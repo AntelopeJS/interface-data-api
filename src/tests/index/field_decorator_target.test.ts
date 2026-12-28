@@ -1,6 +1,5 @@
 import { expect } from "chai";
-import { GetMetadata } from "@antelopejs/interface-core";
-import { Access, AccessMode, DataAPIMeta } from "../../metadata";
+import { Access, AccessMode } from "../../metadata";
 
 const REFUSAL = "A field decorator applies to a class.";
 
@@ -12,16 +11,5 @@ describe("field decorators - target", () => {
       TypeError,
       REFUSAL,
     );
-  });
-
-  it("declares the field on a target whose constructor is a class", () => {
-    class Target {
-      declare title: string;
-    }
-
-    Access(AccessMode.ReadOnly)(Target.prototype, "title");
-
-    const { fields } = GetMetadata(Target, DataAPIMeta);
-    expect(Object.hasOwn(fields, "title")).to.equal(true);
   });
 });

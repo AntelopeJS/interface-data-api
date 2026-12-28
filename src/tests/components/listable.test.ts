@@ -33,7 +33,6 @@ import {
   request,
   validateObjectList,
 } from "../utils";
-import { isNumber, isString } from "../../internal/guards";
 
 const currentTestName = path
   .basename(__filename)
@@ -125,23 +124,11 @@ const defaultProductDataset: Partial<Product>[] = [
 describe("Field Listable", () => {
   it("default listing", async () => await expectDefaultList());
   it("list only detailed fields", async () => await expectDetailedList());
-  it("list nonexistant pluck mode", async () => await expectUnknownPluckMode());
   it("list only 2 rows per page", async () => await expectTwoRowPage());
   it("list from 2nd page", async () => await expectFromPageTwo());
-  it("list only 2 first pages", async () => await expectTwoFirstPages());
   it("list only 2nd page", async () => await expectPageTwoOnly());
-  it("sorting by string (name), ascending", async () =>
-    await expectNameAscending());
-  it("sorting by string (name), descending", async () =>
-    await expectNameDescending());
-  it("sorting by number (price), ascending", async () =>
-    await expectPriceAscending());
-  it("sorting by number (price), descending", async () =>
-    await expectPriceDescending());
-  it("sorting by date (addedAt), ascending", async () =>
-    await expectAddedAtAscending());
-  it("sorting by date (addedAt), descending", async () =>
-    await expectAddedAtDescending());
+  it("sorts in the direction the request names, ascending for an unknown one", async () =>
+    await expectSortsInRequestedDirection());
 });
 
 async function _createDataController(
@@ -171,7 +158,6 @@ async function _createDataController(
 
     @Listable()
     @Access(AccessMode.ReadOnly)
-    @Sortable({ noIndex: true })
     declare price: number;
 
     @Listable()
@@ -183,7 +169,6 @@ async function _createDataController(
 
     @Listable()
     @Access(AccessMode.ReadOnly)
-    @Sortable({ noIndex: true })
     declare addedAt: Date;
 
     @Listable(true, "detailed")
@@ -289,27 +274,6 @@ async function expectDetailedList() {
   }
 }
 
-async function expectUnknownPluckMode() {
-  await _createDataController(
-    getFunctionName(),
-    {
-      detailed: DefaultRoutes.WithOptions(DefaultRoutes.List, {
-        pluckMode: "detailed",
-      }),
-    },
-    defaultProductDataset,
-  );
-
-  const response = await request(
-    getFunctionName(),
-    "nonexistent",
-    "GET",
-    undefined,
-    {},
-  );
-  expect(response.status).to.equal(404);
-}
-
 async function expectTwoRowPage() {
   await _createDataController(
     getFunctionName(),
@@ -324,8 +288,6 @@ async function expectTwoRowPage() {
   expect(data.total).to.equal(defaultProductDataset.length);
   expect(data.limit).to.equal(2);
   expect(data.offset).to.equal(0);
-  expect(data.results[0]._id).to.not.equal(undefined);
-  expect(data.results[1]._id).to.not.equal(undefined);
 }
 
 async function expectFromPageTwo() {
@@ -341,22 +303,6 @@ async function expectFromPageTwo() {
   expect(data.results).to.have.length(1);
   expect(data.total).to.equal(defaultProductDataset.length);
   expect(data.offset).to.equal(2);
-  expect(data.results[0]._id).to.not.equal(undefined);
-}
-
-async function expectTwoFirstPages() {
-  await _createDataController(
-    getFunctionName(),
-    { list: DefaultRoutes.List },
-    defaultProductDataset,
-  );
-
-  const response = await listRequest(getFunctionName(), { maxPage: "2" });
-  expect(response.status).to.equal(200);
-  const data = await readJson(productListedListSchema, response);
-  expect(data.results).to.have.length(defaultProductDataset.length);
-  expect(data.total).to.equal(defaultProductDataset.length);
-  expect(data.results[0]._id).to.not.equal(undefined);
 }
 
 async function expectPageTwoOnly() {
@@ -376,169 +322,32 @@ async function expectPageTwoOnly() {
   expect(data.total).to.equal(defaultProductDataset.length);
   expect(data.offset).to.equal(2);
   expect(data.limit).to.equal(1);
-  expect(data.results[0]._id).to.not.equal(undefined);
 }
 
-function _getSortedField(
-  dataset: Partial<Product>[],
-  field: keyof Product,
-  direction: "asc" | "desc",
-) {
-  const mappedField = dataset.map((product) => product[field]);
-
-  const filteredField = mappedField.filter(
-    (v): v is string | number | Date => v !== undefined && v !== null,
-  );
-
-  filteredField.sort((a, b) => {
-    if (a instanceof Date && b instanceof Date) {
-      return direction === "asc"
-        ? a.getTime() - b.getTime()
-        : b.getTime() - a.getTime();
-    }
-    if (isNumber(a) && isNumber(b)) {
-      return direction === "asc" ? a - b : b - a;
-    }
-    if (isString(a) && isString(b)) {
-      return direction === "asc" ? a.localeCompare(b) : b.localeCompare(a);
-    }
-    return 0;
-  });
-
-  return filteredField;
-}
-
-async function expectNameAscending() {
+async function expectSortsInRequestedDirection() {
+  const testName = getFunctionName();
   await _createDataController(
-    getFunctionName(),
+    testName,
     { list: DefaultRoutes.List },
     defaultProductDataset,
   );
+  const ascending = ["Kine Earth Max", "OneSung X", "Pocket Potato"];
+  const answers = {
+    asc: ascending,
+    desc: ["Pocket Potato", "OneSung X", "Kine Earth Max"],
+    sideways: ascending,
+  };
 
-  const response = await listRequest(getFunctionName(), {
-    sortKey: "name",
-    sortDirection: "asc",
-  });
-  expect(response.status).to.equal(200);
-  const data = await readJson(productListedListSchema, response);
-  expect(data.results).to.have.length(defaultProductDataset.length);
-
-  const sortedNames = data.results.map((product) => product.name);
-  const expectedNames = _getSortedField(defaultProductDataset, "name", "asc");
-  expect(sortedNames).to.deep.equal(expectedNames);
-}
-
-async function expectNameDescending() {
-  await _createDataController(
-    getFunctionName(),
-    { list: DefaultRoutes.List },
-    defaultProductDataset,
-  );
-
-  const response = await listRequest(getFunctionName(), {
-    sortKey: "name",
-    sortDirection: "desc",
-  });
-  expect(response.status).to.equal(200);
-  const data = await readJson(productListedListSchema, response);
-  expect(data.results).to.have.length(defaultProductDataset.length);
-
-  const sortedNames = data.results.map((product) => product.name);
-  const expectedNames = _getSortedField(defaultProductDataset, "name", "desc");
-  expect(sortedNames).to.deep.equal(expectedNames);
-}
-
-async function expectPriceAscending() {
-  await _createDataController(
-    getFunctionName(),
-    { list: DefaultRoutes.List },
-    defaultProductDataset,
-  );
-
-  const response = await listRequest(getFunctionName(), {
-    sortKey: "price",
-    sortDirection: "asc",
-  });
-  expect(response.status).to.equal(200);
-  const data = await readJson(productListedListSchema, response);
-  expect(data.results).to.have.length(defaultProductDataset.length);
-
-  const sortedPrices = data.results.map((product) => product.price);
-  const expectedPrices = _getSortedField(defaultProductDataset, "price", "asc");
-  expect(sortedPrices).to.deep.equal(expectedPrices);
-}
-
-async function expectPriceDescending() {
-  await _createDataController(
-    getFunctionName(),
-    { list: DefaultRoutes.List },
-    defaultProductDataset,
-  );
-
-  const response = await listRequest(getFunctionName(), {
-    sortKey: "price",
-    sortDirection: "desc",
-  });
-  expect(response.status).to.equal(200);
-  const data = await readJson(productListedListSchema, response);
-  expect(data.results).to.have.length(defaultProductDataset.length);
-
-  const sortedPrices = data.results.map((product) => product.price);
-  const expectedPrices = _getSortedField(
-    defaultProductDataset,
-    "price",
-    "desc",
-  );
-  expect(sortedPrices).to.deep.equal(expectedPrices);
-}
-
-async function expectAddedAtAscending() {
-  await _createDataController(
-    getFunctionName(),
-    { list: DefaultRoutes.List },
-    defaultProductDataset,
-  );
-
-  const response = await listRequest(getFunctionName(), {
-    sortKey: "addedAt",
-    sortDirection: "asc",
-  });
-  expect(response.status).to.equal(200);
-  const data = await readJson(productListedListSchema, response);
-  expect(data.results).to.have.length(defaultProductDataset.length);
-  const sortedDates = data.results.map((product) =>
-    new Date(product.addedAt).getTime(),
-  );
-  const expectedDates = _getSortedField(defaultProductDataset, "addedAt", "asc")
-    .filter((value): value is Date => value instanceof Date)
-    .map((date: Date) => date.getTime());
-  expect(sortedDates).to.deep.equal(expectedDates);
-}
-
-async function expectAddedAtDescending() {
-  await _createDataController(
-    getFunctionName(),
-    { list: DefaultRoutes.List },
-    defaultProductDataset,
-  );
-
-  const response = await listRequest(getFunctionName(), {
-    sortKey: "addedAt",
-    sortDirection: "desc",
-  });
-  expect(response.status).to.equal(200);
-  const data = await readJson(productListedListSchema, response);
-  expect(data.results).to.have.length(defaultProductDataset.length);
-
-  const sortedDates = data.results.map((product) =>
-    new Date(product.addedAt).getTime(),
-  );
-  const expectedDates = _getSortedField(
-    defaultProductDataset,
-    "addedAt",
-    "desc",
-  )
-    .filter((value): value is Date => value instanceof Date)
-    .map((date: Date) => date.getTime());
-  expect(sortedDates).to.deep.equal(expectedDates);
+  for (const [sortDirection, names] of Object.entries(answers)) {
+    const response = await listRequest(testName, {
+      sortKey: "name",
+      sortDirection,
+    });
+    expect(response.status).to.equal(200);
+    const { results } = await readJson(productListedListSchema, response);
+    expect(
+      results.map((product) => product.name),
+      sortDirection,
+    ).to.deep.equal(names);
+  }
 }

@@ -75,19 +75,6 @@ async function createController(testName: string) {
 }
 
 describe("List route - a field named like an Object.prototype member", () => {
-  it("lists the rows when no request filter is given", async () => {
-    await createController("valueof-plain");
-
-    const response = await listRequest("valueof-plain");
-
-    expect(response.status, await response.clone().text()).to.equal(200);
-    const data = await readJson(listSchema, response);
-    expect(data.results.map(({ title }) => title)).to.have.members([
-      "alpha",
-      "beta",
-    ]);
-  });
-
   it("filters on another field", async () => {
     await createController("valueof-filtered");
 

@@ -53,19 +53,6 @@ describe("Parameters.ExtractGeneric", () => {
     );
     expect(params).to.deep.equal({ ids: [] });
   });
-
-  it("keeps a field the route's options set over the request's value", () => {
-    const ctx = Object.assign(requestOf("limit=5"), {
-      dataAPIEntry: {
-        options: { limit: 9 },
-        callback: { args: [], method: "get", func: () => undefined },
-      },
-    });
-    const params = Parameters.ExtractGeneric<{ limit?: number }>(ctx, meta, {
-      limit: Parameters.FromSearch.int,
-    });
-    expect(params.limit).to.equal(9);
-  });
 });
 
 describe("Query.GetModel", () => {

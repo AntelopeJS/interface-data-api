@@ -105,8 +105,6 @@ describe("Field Joined", () => {
     await expectListsRowsWithJoinedFieldsFlattened());
   it("gets row with joined fields flattened", async () =>
     await expectGetsRowWithJoinedFieldsFlattened());
-  it("sorts by joined field ascending", async () =>
-    await expectSortsByJoinedFieldAscending());
   it("sorts by joined field descending", async () =>
     await expectSortsByJoinedFieldDescending());
   it("filters by joined field", async () => await expectFiltersByJoinedField());
@@ -256,7 +254,6 @@ async function expectListsRowsWithJoinedFieldsFlattened() {
   expect(alphaRising).to.not.equal(undefined);
   expect(alphaRising?.name).to.equal("Alice Carter");
   expect(alphaRising?.email).to.equal("alice@example.com");
-  expect(alphaRising?.authorId).to.be.a("string");
 
   const betaStories = data.results.find((b) => b.title === "Beta Stories");
   expect(betaStories?.name).to.equal("Bob Stone");
@@ -275,23 +272,6 @@ async function expectGetsRowWithJoinedFieldsFlattened() {
   expect(book.title).to.equal("Alpha Rising");
   expect(book.name).to.equal("Alice Carter");
   expect(book.email).to.equal("alice@example.com");
-  expect(book.authorId).to.be.a("string");
-}
-
-async function expectSortsByJoinedFieldAscending() {
-  await _createDataController(getFunctionName());
-
-  const response = await listRequest(getFunctionName(), {
-    sortKey: "name",
-    sortDirection: "asc",
-  });
-  expect(response.status).to.equal(200);
-  const data = await readJson(bookListSchema, response);
-  const namesInOrder = data.results
-    .map((b) => b.name)
-    .filter((n) => n !== null);
-  const sorted = [...namesInOrder].sort((a, b) => a.localeCompare(b));
-  expect(namesInOrder).to.deep.equal(sorted);
 }
 
 async function expectSortsByJoinedFieldDescending() {

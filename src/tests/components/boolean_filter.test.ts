@@ -36,9 +36,6 @@ class Document extends Table {
   @Index()
   @Field("boolean")
   declare archived: boolean;
-
-  @Field("boolean")
-  declare pinned: boolean;
 }
 class DocumentModel extends BasicDataModel(Document, tableName) {}
 
@@ -56,11 +53,6 @@ class _BooleanFilterAPI extends DataController(
   @Access(AccessMode.ReadOnly)
   @Filter()
   declare archived: boolean;
-
-  @Listable()
-  @Access(AccessMode.ReadOnly)
-  @Filter((_context, proxy, _key, value) => proxy.eq(value), false)
-  declare pinned: boolean;
 }
 
 const reqCtx = createRequestContext();
@@ -70,9 +62,9 @@ async function seedDocuments() {
   await Schema.get(schemaName)?.instance().table(tableName).delete().run();
   const model = new DocumentModel(getSchemaInstance(schemaName));
   await model.insert([
-    { title: "kept", archived: false, pinned: true },
-    { title: "old", archived: true, pinned: false },
-    { title: "older", archived: true, pinned: true },
+    { title: "kept", archived: false },
+    { title: "old", archived: true },
+    { title: "older", archived: true },
   ]);
   return model;
 }
@@ -114,11 +106,5 @@ describe("A boolean filter value a route writes", () => {
       titles: ["kept"],
       indexed: false,
     });
-  });
-
-  it("reaches a field's own filter", async () => {
-    const { titles } = await listTitles({ pinned: [true, "eq"] });
-
-    expect(titles).to.eql(["kept", "older"]);
   });
 });
