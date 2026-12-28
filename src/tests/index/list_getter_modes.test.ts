@@ -45,6 +45,9 @@ class _PersonAPI extends DataController(
       pluckMode: "detailed",
       noPluck: true,
     }),
+    unlisted: DefaultRoutes.WithOptions(DefaultRoutes.List, {
+      pluckMode: "toString",
+    }),
   },
   Controller(`/${LOCATION}`),
 ) {
@@ -112,6 +115,12 @@ describe("List getters per pluck mode", () => {
       },
     ]);
     expect(fullNameReads).to.equal(1);
+  });
+
+  it("answers 400 to a mode no field lists, named like an Object.prototype member", async () => {
+    const response = await request(LOCATION, "unlisted", "GET");
+    expect(response.status).to.equal(400);
+    expect(await response.text()).to.include("'toString'");
   });
 
   it("leaves out a getter the route's mode does not list", async () => {
