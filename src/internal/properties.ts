@@ -91,7 +91,7 @@ export function WriteProperties(
   return dbData;
 }
 
-/** The body a route validates and writes: `body` without the fields `action` only reads. */
+/** The body a route validates and writes: `body` without the declared fields `action` does not write. */
 export function withoutReadOnly(
   meta: DataAPIMeta,
   body: Parameters<typeof Query.WriteProperties>[2],
@@ -100,7 +100,9 @@ export function withoutReadOnly(
   return Object.fromEntries(
     Object.entries(body).filter(([name]) => {
       const field = ownEntry(meta.fields, name);
-      return !field || GetEffectiveMode(field, action) !== AccessMode.ReadOnly;
+      if (!field) return true;
+      const mode = GetEffectiveMode(field, action) ?? 0;
+      return (mode & AccessMode.WriteOnly) !== 0;
     }),
   );
 }

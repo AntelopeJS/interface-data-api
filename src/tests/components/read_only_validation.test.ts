@@ -26,7 +26,13 @@ import { editRequest, getSchemaInstance, newRequest } from "../utils";
 const TABLE = "read-only-validation-accounts";
 const SCHEMA = "default";
 const LOCATION = "read-only-validation";
-const account = { _id: "a1", owner: "ada", plan: "free", label: "Old" };
+const account = {
+  _id: "a1",
+  owner: "ada",
+  plan: "free",
+  label: "Old",
+  audit: "kept",
+};
 
 @RegisterTable(TABLE, SCHEMA)
 class Account extends Table {
@@ -40,6 +46,9 @@ class Account extends Table {
 
   @Field("string")
   declare label: string;
+
+  @Field("string")
+  declare audit: string;
 }
 class AccountModel extends BasicDataModel(Account, TABLE) {}
 
@@ -64,13 +73,16 @@ class _AccountAPI extends DataController(
   @Validator((value) => value !== "refused")
   @Access(AccessMode.ReadWrite)
   declare label: string;
+
+  @Validator((value) => value === "checked")
+  declare audit: string;
 }
 
 function accounts() {
   return getSchemaInstance(SCHEMA).table(TABLE);
 }
 
-describe("A value sent for a read-only field", () => {
+describe("A value sent for a field the route does not write", () => {
   before(async () => {
     await RegisterSchema(SCHEMA);
   });
@@ -96,6 +108,25 @@ describe("A value sent for a read-only field", () => {
 
     expect(response.status, await response.clone().text()).to.equal(200);
     expect(await response.json()).to.not.have.property("plan");
+  });
+
+  it("is ignored when the field has a validator and no access", async () => {
+    const edited = await editRequest(
+      LOCATION,
+      { audit: "bad", label: "New" },
+      { id: "a1" },
+    );
+    expect(edited.status, await edited.clone().text()).to.equal(200);
+    const stored: unknown = await accounts().get("a1").run();
+    expect(stored).to.deep.include({ ...account, label: "New" });
+
+    const created = await newRequest(LOCATION, { owner: "bob", audit: "bad" });
+    expect(created.status, await created.clone().text()).to.equal(200);
+    const bob: unknown = await accounts()
+      .filter((row) => row.key("owner").eq("bob"))
+      .nth(0)
+      .run();
+    expect(bob).to.not.have.property("audit");
   });
 
   it("does not exempt the writable fields beside it", async () => {
