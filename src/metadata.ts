@@ -411,6 +411,7 @@ export class DataAPIMeta {
    */
   public setDescriptor(name: string, desc?: PropertyDescriptor) {
     this.field(name).desc = desc;
+    this.recomputeAccess();
     return this;
   }
 

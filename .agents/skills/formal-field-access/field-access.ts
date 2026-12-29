@@ -14,17 +14,12 @@ type Record_ = Partial<Record<Rule, Recorded>>;
 const FINDINGS: Record<Mode, Record<Configuration, Record_>> = {
   ci: {
     single: {
-      ReadComplete: { cases: 24, shortest: "C { @Listable() @Computed(expr) get a() / set a(v) }" },
       ComputedReadOnly: { cases: 492, shortest: "C { @Access(AccessMode.WriteOnly) @Computed(expr) declare a }" },
     },
     pair: {
       ComputedReadOnly: { cases: 200, shortest: "C { @Access(AccessMode.WriteOnly) @Computed(expr) declare a; set b(v) }" },
     },
     derived: {
-      ReadComplete: {
-        cases: 28,
-        shortest: "P { @Computed(expr) get a() / set a(v) } A extends P { get a() / set a(v) } B extends P { @Listable() get a() / set a(v) }",
-      },
       ComputedReadOnly: {
         cases: 60,
         shortest: "P { @Computed(expr) declare a } A extends P { @Access(AccessMode.WriteOnly) declare a } B extends P { declare a }",
@@ -33,7 +28,6 @@ const FINDINGS: Record<Mode, Record<Configuration, Record_>> = {
   },
   full: {
     single: {
-      ReadComplete: { cases: 32, shortest: "C { @Listable() @Computed(expr) get a() }" },
       ComputedReadOnly: { cases: 4338, shortest: "C { @Access(AccessMode.WriteOnly) @Computed(expr) get a() }" },
     },
     pair: {
@@ -43,10 +37,6 @@ const FINDINGS: Record<Mode, Record<Configuration, Record_>> = {
       },
     },
     derived: {
-      ReadComplete: {
-        cases: 234,
-        shortest: "P { get a() / set a(v) } A extends P { @Listable() @Computed(expr) get a() / set a(v) } B extends P { get a() / set a(v) }",
-      },
       ComputedReadOnly: {
         cases: 1164,
         shortest: "P { declare a } A extends P { @Access(AccessMode.WriteOnly) @Computed(expr) declare a } B extends P { declare a }",
