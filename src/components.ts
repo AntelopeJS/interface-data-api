@@ -282,11 +282,11 @@ export namespace Query {
     return model;
   }
 
-  export const Foreign = foreign.Foreign;
+  export let Foreign = foreign.Foreign;
 
-  export const Joined = joined.Joined;
+  export let Joined = joined.Joined;
 
-  export const Computed = computed.Computed;
+  export let Computed = computed.Computed;
 
   export async function ReadProperties(
     obj: DataControllerInstance,
@@ -324,7 +324,7 @@ export namespace Query {
     );
   }
 
-  export const Get = tables.Get;
+  export let Get = tables.Get;
 
   export interface ListOptions {
     /**
@@ -399,7 +399,7 @@ export namespace Query {
    * names, and a computed expression reading that key would no longer find
    * it.
    */
-  export const ListPage = list.ListPage;
+  export let ListPage = list.ListPage;
 
   export function Delete(table: Table<any>, id: string | string[]) {
     return Array.isArray(id)
@@ -513,7 +513,7 @@ export namespace Validation {
    * Parses a request body, rejecting with 400 anything but a JSON object. A
    * body already parsed is checked, not parsed again.
    */
-  export const ParseBody = validation.ParseBody;
+  export let ParseBody = validation.ParseBody;
 
   /**
    * Locks the modifier fields (localized, encrypted…) written into `data`
@@ -532,9 +532,9 @@ export namespace Validation {
     validation.Lock(obj, meta, data, written);
   }
 
-  export const Unlock = validation.Unlock;
+  export let Unlock = validation.Unlock;
 
-  export const UnlockRequest = validation.UnlockRequest;
+  export let UnlockRequest = validation.UnlockRequest;
 
   export function ClearInternal(
     meta: DataAPIMeta,
