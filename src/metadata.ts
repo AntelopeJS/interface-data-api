@@ -30,7 +30,11 @@ import type {
   ReadableAccessFields,
   WritableAccessFields,
 } from "./internal/field-types";
-import { DEFAULT_ACTION, rebuildAccess } from "./internal/access-lists";
+import {
+  AccessMode,
+  GetEffectiveMode,
+  rebuildAccess,
+} from "./internal/access-lists";
 import {
   inheritFields,
   listedNames,
@@ -43,6 +47,7 @@ import { isClass, isObject, isString } from "./internal/guards";
 import { classOf } from "./internal/prototypes";
 import { resolveTableReference } from "./internal/table-reference";
 
+export { AccessMode, GetEffectiveMode } from "./internal/access-lists";
 export { FilterValuesOf } from "./internal/filters";
 export type {
   DataControllerCallback,
@@ -73,33 +78,6 @@ export type {
   ReadableAccessFields,
   WritableAccessFields,
 } from "./internal/field-types";
-
-/**
- * Field access mode enum.
- */
-export enum AccessMode {
-  ReadOnly = 1,
-  WriteOnly = 2,
-  ReadWrite = 3,
-}
-
-/**
- * The access a field has in one data API action (`get`, `list`, `new`,
- * `edit`…): its {@link FieldData.modeOverrides} entry for that action, else
- * its {@link FieldData.mode}. Without an action, or for `_default`, the
- * field's own mode.
- */
-export function GetEffectiveMode(
-  field: Pick<FieldData, "mode" | "modeOverrides">,
-  action?: string,
-): AccessMode | undefined {
-  if (!action || action === DEFAULT_ACTION) return field.mode;
-  const overrides = field.modeOverrides;
-  if (overrides && Object.hasOwn(overrides, action)) {
-    return overrides[action] ?? field.mode;
-  }
-  return field.mode;
-}
 
 /**
  * Metadata Class containing the DataAPI information.

@@ -39,7 +39,7 @@ Run `--full` when a change touches a covered file (see the coverage record) or t
 
 ## The rules
 
-The oracle reads the decorators as their TSDoc states them. `@Access` sets the mode and replaces the override table. `@Computed` and `@Joined` make the field read-only and keep the override table, which no doc mentions. `@Listable` adds the field to a list mode with the database names it selects, plus itself and its local key once joined (`listedNames`). `@Access` and `@Listable` hand the framework the accessor's descriptor (`setDescriptor`, "the known field descriptor"); `@Computed` and `@Joined` are property decorators and see none, so an accessor they alone decorate is read and written as a plain property. A child's declarations come after its parent's. The effective mode of an action is its override, else the mode; `_default` and no action mean the mode.
+The oracle reads the decorators as their TSDoc states them. `@Access` sets the mode and replaces the override table. `@Computed` and `@Joined` make the field read-only and keep the override table; no `@Access`, above or below them, makes the field writable, it only hides it. `@Listable` adds the field to a list mode with the database names it selects, plus itself and its local key once joined (`listedNames`). `@Access` and `@Listable` hand the framework the accessor's descriptor (`setDescriptor`, "the known field descriptor"); `@Computed` and `@Joined` are property decorators and see none, so an accessor they alone decorate is read and written as a plain property. A child's declarations come after its parent's. The effective mode of an action is its override, else the mode; `_default` and no action mean the mode.
 
 | Rule | Plain sentence | Harm when it breaks | `single` | `pair` | `derived` |
 | --- | --- | --- | --- | --- | --- |
@@ -47,14 +47,14 @@ The oracle reads the decorators as their TSDoc states them. `@Access` sets the m
 | `ReadComplete` | Every field with read access is answered with the row value, or with the known getter's value. | A client misses a field, or gets another class's getter. | holds | holds | holds |
 | `WriteGated` | `WriteProperties` stores nothing but the stored row (or the class defaults of decorated fields) plus the body keys with write access, only those present on edit, and runs no other setter. | A body sets a read-only or private column. | holds | holds | holds |
 | `WriteComplete` | Every writable body key is stored (`undefined` when absent on new), or the known setter runs with it. | A write is silently dropped, or another class's setter runs. | holds | holds | holds |
-| `ComputedReadOnly` | A `@Computed` or `@Joined` field is never stored from the body and its setter never runs, whatever `@Access` says ("The value is read-only"). | A column the table never declares is persisted and hidden by the query-time value. | finding F1 (492, 4,338) | finding F1 (200, 3,440) | finding F1 (60, 1,164) |
+| `ComputedReadOnly` | A `@Computed` or `@Joined` field is never stored from the body and its setter never runs, whatever `@Access` says ("The value is read-only"). | A column the table never declares is persisted and hidden by the query-time value. | holds | holds | holds |
 | `ListPluck` | `meta.pluck[mode]` is exactly the union of the database names the fields listable in that mode select. | A list fetches, or drops, a column no declaration names. | holds | holds | holds |
 
 The numbers in brackets are the violating cases under the CI and the full bounds, which `check.mjs` records per configuration with the shortest case.
 
 ## Findings
 
-- **F1, a computed or joined field becomes writable (`ComputedReadOnly`).** `setComputed` (metadata.ts:312) and `setJoined` (line 357) set `field.mode = ReadOnly` and nothing else. Two sequences defeat it. `@Access(AccessMode.ReadWrite) @Computed(expr) declare a`: decorators run bottom-up, so `setMode` runs last and `a` is read-write; docs/11.computed.md and docs/10.joined.md warn "do not combine the two". `@Computed(expr) @Access(AccessMode.ReadOnly, { new: AccessMode.ReadWrite }) declare a`: `setComputed` runs last but leaves `modeOverrides`, so `a` is writable on `new`; no doc mentions it (62 of the 492 `single` CI cases, per the `fix-derived-clears-overrides` row below). In both, `WriteProperties("new")` and `("edit")` store `body.a` under `a`, and a setter on `a` runs. The stored value is hidden at read time by the computed or joined value.
+None is recorded: every rule holds under both bounds.
 
 ## Real bug or check error
 
@@ -62,7 +62,7 @@ The check runs the published code: `Query.ReadProperties` and `Query.WriteProper
 
 ## Changing the check
 
-- For an intended code change, edit the oracle step in `promiseOf` that maps to that decorator, then run both bounds. A fix that clears the override table in `setComputed` and `setJoined` also changes the `Computed` and `Joined` steps, as the `fix-derived-clears-overrides` row shows.
+- For an intended code change, edit the oracle step in `promiseOf` that maps to that decorator, then run both bounds.
 - Never weaken or drop a rule to make the check pass. A fixed finding leaves `FINDINGS` in `field-access.ts`, for both modes, once a replay confirms the fix. A new finding goes into `FINDINGS` with its case count and shortest case for each mode, and into this file with its sequence.
 - When you change the alphabet or the depths in `cases.ts`, rerun the scratch changes below. The CI bounds must still catch each one.
 - After you confirm that the oracle and the coverage record describe the code at a newer commit, move the sync commit forward. Do it only then.
@@ -71,7 +71,7 @@ The check runs the published code: `Query.ReadProperties` and `Query.WriteProper
 
 | Check part | Code |
 | --- | --- |
-| alphabet and oracle of `@Access` | `Access` (metadata.ts:497-508), `setDescriptor` (408-411), `setMode` (206-216), `GetEffectiveMode` (91-97), `AccessMode` (79-83) |
+| alphabet and oracle of `@Access` | `Access` (metadata.ts:497-508), `setDescriptor` (408-411), `setMode` (206-216), `GetEffectiveMode` and `AccessMode` (access-lists.ts) |
 | oracle of `@Listable` and `ListPluck` | `Listable` (522-533), `setListable` (225-238), `recomputeListable` (181-183), `listedNames` and `rebuildPluck` (meta-records.ts:80-94, 26-45) |
 | oracle of `@Computed` and `@Joined` | `Computed` (615-619), `setComputed` (280-293), `Joined` (585-599), `setJoined` (305-350), `resolveTableReference` for a table name in the same schema (table-reference.ts:25-73) |
 | the known descriptor, `readable` and `writable` | `onField` (479-490), `recomputeAccess` (185-198), `rebuildAccess` (access-lists.ts:20-60), `field` (174-179) |
@@ -94,15 +94,16 @@ The check leaves out:
 
 ## Confirm the check can fail
 
-Apply one change at a time to `src`, run `check.mjs` with the CI bounds, then `git checkout -- src`. These ran on the commit that made `setDescriptor` rebuild the access lists; every row exited 1 and the unchanged tree exits 0.
+Apply one change at a time to `src`, run `check.mjs` with the CI bounds, then `git checkout -- src`. These ran on the commit that made `GetEffectiveMode` refuse writes to a computed or joined field; every row exited 1 and the unchanged tree exits 0.
 
 | Scratch change in the code | CI bounds |
 | --- | --- |
 | `drop-onlylist-skip`: `ReadProperties` ignores `onlyList` for props and getters (read-properties.ts:41-43, 50-52) | `BROKEN ReadNoLeak` 1,899 (`single`), 1,476 (`pair`), 448 (`derived`) |
 | `read-default-action`: `ReadProperties` reads `meta.readable._default` whatever the action (read-properties.ts:36-37) | `BROKEN ReadNoLeak` 316, shortest `@Access(ReadOnly, { get: WriteOnly }) get a()` answered on `get`; `BROKEN ReadComplete` 365 |
-| `drop-writable-in-body`: edit writes every writable field (properties.ts:68-70) | `BROKEN WriteGated` 2,477 (`single`), 1,328 (`pair`), 384 (`derived`): an empty edit body writes `a = undefined` and runs setters |
-| `writable-on-readonly`: `recomputeAccess` fills `writable` from the read bit (metadata.ts:194) | `BROKEN WriteGated`, `BROKEN WriteComplete`, `CHANGED ComputedReadOnly` in every configuration |
-| `computed-keeps-mode`: `setComputed` no longer sets `ReadOnly` (metadata.ts:287) | `BROKEN WriteGated` 116 (`single`), 60 (`pair`), 18 (`derived`), `BROKEN ReadComplete` 105 (`single`), 308 (`pair`), 84 (`derived`), `CHANGED` on every recorded finding |
-| `inherit-shares-fields`: `inherit` calls `merge(parent.fields, this.fields)`, so a child's decorator changes its parent's field | `BROKEN ReadNoLeak` 244, `BROKEN WriteGated` 100, `BROKEN WriteComplete` 184, `BROKEN ListPluck` 16, `BROKEN ReadComplete` 196 (`derived`) |
-| Fix candidate `fix-derived-clears-overrides`: `setComputed` clears `modeOverrides` | `CHANGED ComputedReadOnly` 430, 180, 54; `BROKEN ReadNoLeak` 12 (`single`) and `BROKEN WriteComplete` 62, 20, 6, from the oracle keeping overrides |
+| `drop-writable-in-body`: edit writes every writable field (properties.ts:68-70) | `BROKEN WriteGated` 1,985 (`single`), 1,208 (`pair`), 336 (`derived`): an empty edit body writes `a = undefined` and runs setters |
+| `writable-on-readonly`: `recomputeAccess` fills `writable` from the read bit (metadata.ts:194) | `BROKEN WriteGated`, `BROKEN WriteComplete`, `BROKEN ComputedReadOnly` in every configuration |
+| `computed-keeps-mode`: `setComputed` no longer sets `ReadOnly` (metadata.ts:287) | `BROKEN ReadComplete` 105 (`single`), 308 (`pair`), 84 (`derived`) |
+| `inherit-shares-fields`: `inherit` calls `merge(parent.fields, this.fields)`, so a child's decorator changes its parent's field | `BROKEN ReadNoLeak` 244, `BROKEN WriteGated` 68, `BROKEN WriteComplete` 174, `BROKEN ListPluck` 16, `BROKEN ReadComplete` 196 (`derived`) |
+| `derived-writable`: `GetEffectiveMode` returns the declared mode of a computed or joined field | `BROKEN ComputedReadOnly` and `BROKEN WriteGated` 492 (`single`), 200 (`pair`), 60 (`derived`) |
+| `derived-clears-overrides`: `setComputed` clears `modeOverrides`, so an action that `@Access` hides the field from answers it | `BROKEN ReadNoLeak` 12 (`single`) |
 | `descriptor-keeps-lists`: `setDescriptor` no longer calls `recomputeAccess`, so `@Listable() @Computed(expr) get a()` answers the row value | `BROKEN ReadComplete` 24 (`single`), 28 (`derived`) |

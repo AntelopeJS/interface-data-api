@@ -59,17 +59,19 @@ export const FromSearch = {
 };
 
 /**
- * Refuses with 400 a request that filters or sorts on a field whose access in
- * `list` is write-only: the rows, their order and their count would reveal it.
+ * Refuses with 400 a request that filters or sorts on a field whose `@Access`
+ * hides it in `list`: the rows, their order and their count would reveal it.
+ * A field without `@Access` hides nothing.
  */
-function assertNotWriteOnly(
+function assertNotHidden(
   meta: DataAPIMeta,
   name: string,
   use: "filterable" | "sortable",
 ) {
   const field = ownEntry(meta.fields, name);
+  const mode = field?.mode && (GetEffectiveMode(field, "list") ?? 0);
   assert(
-    !field || GetEffectiveMode(field, "list") !== AccessMode.WriteOnly,
+    mode === undefined || (mode & AccessMode.ReadOnly) !== 0,
     400,
     `Field is not ${use}.`,
   );
@@ -82,7 +84,7 @@ export const sortKeyFromSearch: ParameterExtractor<string> = (
   key,
 ) => {
   const name = FromSearch.string(reqCtx, meta, key);
-  if (name) assertNotWriteOnly(meta, name, "sortable");
+  if (name) assertNotHidden(meta, name, "sortable");
   return name;
 };
 
@@ -114,7 +116,7 @@ export function assertRowId(id: string | undefined) {
 
 /**
  * What a request filters a field by, `undefined` when it does not. Answers 400
- * when the field's access in `list` is write-only.
+ * when the field's `@Access` hides it in `list`.
  */
 export function filterFromSearch(
   reqCtx: RequestContext,
@@ -125,6 +127,6 @@ export function filterFromSearch(
     .getAll(`filter_${name}`)
     .map(parseFilter);
   if (values.length === 0) return undefined;
-  assertNotWriteOnly(meta, name, "filterable");
+  assertNotHidden(meta, name, "filterable");
   return values.length === 1 ? values[0] : values;
 }

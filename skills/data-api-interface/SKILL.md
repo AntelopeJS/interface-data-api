@@ -141,14 +141,14 @@ This exposes `GET /tasks/get?id=`, `GET /tasks/list`, `POST /tasks/new`, `PUT /t
   lookups, unless it uses its `row` parameter: read the filter's own field through `proxy`.
 - `@Joined` and `@Computed` fields are materialized in-database, so `@Sortable` and `@Filter()` work
   efficiently on them — but those decorators must still be applied explicitly. Such fields are
-  forced read-only and to non-indexed sorting.
+  forced read-only, whatever `@Access` says, and to non-indexed sorting.
 - Route selection: pass a subset like `{ get: DefaultRoutes.Get, list: DefaultRoutes.List }` instead
   of `DefaultRoutes.All`; use `DefaultRoutes.WithOptions(route, options, endpoint)` to rename an
   endpoint or preset parameter options. A `filters` option may only name fields declared with
   `@Filter()`: `@RegisterDataController()` throws on any other name, and `Query.List` throws on one a
   route adds per request.
 - `@Access` accepts per-action overrides, e.g. `@Access(AccessMode.ReadOnly, { edit: AccessMode.ReadWrite })`.
-  `GetEffectiveMode(field, action)` reads the mode a field has in one action.
+  `GetEffectiveMode(field, action)` reads the mode a field has in one action, `undefined` when it has none.
 - A custom list route reads its page with `Query.ListPage(db, meta, query, options)` (`offset`,
   `limit`, `filters`, `sortKey`, `pluck`, `noForeign`, `deferredJoined`): joined, then computed, then
   foreign, then pluck.
