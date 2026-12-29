@@ -71,7 +71,7 @@ The check runs the published code: `Query.ReadProperties` and `Query.WriteProper
 
 | Check part | Code |
 | --- | --- |
-| alphabet and oracle of `@Access` | `Access` (metadata.ts:497-508), `setDescriptor` (408-411), `setMode` (206-216), `GetEffectiveMode` (91-97), `AccessMode` (79-83) |
+| alphabet and oracle of `@Access` | `Access` (metadata.ts:497-508), `setDescriptor` (408-411), `setMode` (206-216), `GetEffectiveMode` and `AccessMode` (access-lists.ts) |
 | oracle of `@Listable` and `ListPluck` | `Listable` (522-533), `setListable` (225-238), `recomputeListable` (181-183), `listedNames` and `rebuildPluck` (meta-records.ts:80-94, 26-45) |
 | oracle of `@Computed` and `@Joined` | `Computed` (615-619), `setComputed` (280-293), `Joined` (585-599), `setJoined` (305-350), `resolveTableReference` for a table name in the same schema (table-reference.ts:25-73) |
 | the known descriptor, `readable` and `writable` | `onField` (479-490), `recomputeAccess` (185-198), `rebuildAccess` (access-lists.ts:20-60), `field` (174-179) |

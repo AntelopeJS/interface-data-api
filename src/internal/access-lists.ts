@@ -9,6 +9,33 @@ import type {
 /** The action whose access is a field's own `mode`, overrides aside. */
 export const DEFAULT_ACTION = "_default";
 
+/**
+ * Field access mode enum.
+ */
+export enum AccessMode {
+  ReadOnly = 1,
+  WriteOnly = 2,
+  ReadWrite = 3,
+}
+
+/**
+ * The access a field has in one data API action (`get`, `list`, `new`,
+ * `edit`…): its {@link FieldData.modeOverrides} entry for that action, else
+ * its {@link FieldData.mode}. Without an action, or for `_default`, the
+ * field's own mode.
+ */
+export function GetEffectiveMode(
+  field: Pick<FieldData, "mode" | "modeOverrides">,
+  action?: string,
+): AccessMode | undefined {
+  if (!action || action === DEFAULT_ACTION) return field.mode;
+  const overrides = field.modeOverrides;
+  if (overrides && Object.hasOwn(overrides, action)) {
+    return overrides[action] ?? field.mode;
+  }
+  return field.mode;
+}
+
 /** Whether a field is read, and whether it is written, in one action. */
 type FieldAccess = (field: FieldData, action: string) => [boolean, boolean];
 
