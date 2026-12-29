@@ -3,22 +3,16 @@ import { AccessMode, type StoredRow } from "../../../src/metadata.ts";
 import { type AccessorCall, type Built, defaultsOf, getterValue, usesGetter, usesSetter } from "./build.ts";
 import { type Case, type ClassDecl, classNames, DB_ONLY_KEY, type Declaration, type Op } from "./cases.ts";
 
-export type Rule =
-  | "ReadNoLeak"
-  | "ReadComplete"
-  | "WriteGated"
-  | "WriteComplete"
-  | "ComputedReadOnly"
-  | "ListPluck";
-
-export const RULES: Rule[] = [
+export const RULES = [
   "ReadNoLeak",
   "ReadComplete",
   "WriteGated",
   "WriteComplete",
   "ComputedReadOnly",
   "ListPluck",
-];
+] as const;
+
+export type Rule = (typeof RULES)[number];
 
 /** One rule a class broke, and what the check saw, in the code's words. */
 export interface Violation {

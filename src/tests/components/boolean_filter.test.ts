@@ -1,6 +1,5 @@
 import { expect } from "chai";
 import { Controller } from "@antelopejs/interface-api";
-import { Schema } from "@antelopejs/interface-database";
 import {
   BasicDataModel,
   Field,
@@ -59,7 +58,7 @@ const reqCtx = createRequestContext();
 
 async function seedDocuments() {
   await RegisterSchema(schemaName);
-  await Schema.get(schemaName)?.instance().table(tableName).delete().run();
+  await getSchemaInstance(schemaName).table(tableName).delete().run();
   const model = new DocumentModel(getSchemaInstance(schemaName));
   await model.insert([
     { title: "kept", archived: false },

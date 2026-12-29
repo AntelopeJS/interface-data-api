@@ -3,6 +3,7 @@
 import { type SchemaInstance, Stream } from "@antelopejs/interface-database";
 
 import type { DataAPIMeta } from "../metadata";
+import { isObject } from "./guards";
 import { Joined } from "./joined";
 
 interface DeferredJoinContext {
@@ -55,15 +56,13 @@ function materializeDeferredJoin(stream: DeferredJoinedStream) {
   return Joined(db, meta, raw, names);
 }
 
-function pagedDeferredJoinOperation(): DeferredJoinedOperation {
-  return function (
-    this: DeferredJoinedStream,
-    ...args: Parameters<Stream<any>["slice"]>
-  ) {
-    const { db, meta, names, raw } = this.deferredJoin;
-    return Joined(db, meta, raw.slice(...args), names);
-  };
-}
+const pagedDeferredJoinOperation: DeferredJoinedOperation = function (
+  this: DeferredJoinedStream,
+  ...args: Parameters<Stream<any>["slice"]>
+) {
+  const { db, meta, names, raw } = this.deferredJoin;
+  return Joined(db, meta, raw.slice(...args), names);
+};
 
 /**
  * Resolves the joined fields through the stream form of {@link Joined}
@@ -71,29 +70,30 @@ function pagedDeferredJoinOperation(): DeferredJoinedOperation {
  * temporary key it stages (neither `Datum` nor `ValueProxy` exposes
  * `without`), so it would leave `__joined_orig_*` on the row.
  */
-function nthDeferredJoinOperation(): DeferredJoinedOperation {
-  return function (this: DeferredJoinedStream, n: number) {
-    const { db, meta, names, raw } = this.deferredJoin;
-    return Joined(db, meta, raw.slice(n, 1), names).nth(0);
-  };
-}
+const nthDeferredJoinOperation: DeferredJoinedOperation = function (
+  this: DeferredJoinedStream,
+  n: number,
+) {
+  const { db, meta, names, raw } = this.deferredJoin;
+  return Joined(db, meta, raw.slice(n, 1), names).nth(0);
+};
 
 /**
  * `cast` changes only the row type, so the wrapper answers itself and keeps
  * its deferred joins; a `Stream` built from the wrapper would copy its raw
  * stages and drop them.
  */
-function castDeferredJoinOperation(): DeferredJoinedOperation {
-  return function (this: DeferredJoinedStream) {
-    return this;
-  };
-}
+const castDeferredJoinOperation: DeferredJoinedOperation = function (
+  this: DeferredJoinedStream,
+) {
+  return this;
+};
 
-function rawDeferredJoinOperation(): DeferredJoinedOperation {
-  return function (this: DeferredJoinedStream) {
-    return this.deferredJoin.raw.changes();
-  };
-}
+const rawDeferredJoinOperation: DeferredJoinedOperation = function (
+  this: DeferredJoinedStream,
+) {
+  return this.deferredJoin.raw.changes();
+};
 
 type FieldAggregate = "count" | "sum" | "avg" | "min" | "max" | "distinct";
 
@@ -131,10 +131,6 @@ function fieldAggregateDeferredJoinOperation(
   };
 }
 
-function isObject(value: unknown): value is object {
-  return typeof value === "object" && value !== null;
-}
-
 /** The operation `name` of `stream`, read from the prototype that owns it. */
 function ownOperation<S extends Stream<any>>(
   stream: S,
@@ -161,23 +157,18 @@ function forwardingDeferredJoinOperation(
 }
 
 /** The operation a {@link DeferredJoinedStream} installs for a stream method. */
-const DEFERRED_JOIN_OPERATION_FACTORIES = new Map<
-  string,
-  (name: string) => DeferredJoinedOperation
->([
+const DEFERRED_JOIN_OPERATIONS = new Map<string, DeferredJoinedOperation>([
   ["slice", pagedDeferredJoinOperation],
   ["nth", nthDeferredJoinOperation],
   ["cast", castDeferredJoinOperation],
   ["changes", rawDeferredJoinOperation],
-  ["count", () => fieldAggregateDeferredJoinOperation("count", true)],
-  ["sum", () => fieldAggregateDeferredJoinOperation("sum", false)],
-  ["avg", () => fieldAggregateDeferredJoinOperation("avg", false)],
-  ["min", () => fieldAggregateDeferredJoinOperation("min", false)],
-  ["max", () => fieldAggregateDeferredJoinOperation("max", false)],
-  ["distinct", () => fieldAggregateDeferredJoinOperation("distinct", false)],
+  ["count", fieldAggregateDeferredJoinOperation("count", true)],
+  ["sum", fieldAggregateDeferredJoinOperation("sum", false)],
+  ["avg", fieldAggregateDeferredJoinOperation("avg", false)],
+  ["min", fieldAggregateDeferredJoinOperation("min", false)],
+  ["max", fieldAggregateDeferredJoinOperation("max", false)],
+  ["distinct", fieldAggregateDeferredJoinOperation("distinct", false)],
 ]);
-
-const DEFERRED_JOIN_INHERITED_OPERATIONS = new Set(["constructor"]);
 
 function wireDeferredJoinedStream() {
   const operationNames = [
@@ -185,12 +176,11 @@ function wireDeferredJoinedStream() {
     "run",
     "cursor",
     "build",
-  ].filter((name) => !DEFERRED_JOIN_INHERITED_OPERATIONS.has(name));
+  ].filter((name) => name !== "constructor");
   for (const name of operationNames) {
-    const factory =
-      DEFERRED_JOIN_OPERATION_FACTORIES.get(name) ??
-      forwardingDeferredJoinOperation;
-    operationsOf(DeferredJoinedStream.prototype)[name] = factory(name);
+    operationsOf(DeferredJoinedStream.prototype)[name] =
+      DEFERRED_JOIN_OPERATIONS.get(name) ??
+      forwardingDeferredJoinOperation(name);
   }
 }
 

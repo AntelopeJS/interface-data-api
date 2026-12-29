@@ -332,13 +332,7 @@ export function ClearInternal(
   for (const entry of results) {
     delete entry._internal;
     for (const [name, { foreign }] of foreignFields) {
-      if (
-        foreign &&
-        isObject(entry[name]) &&
-        (!Array.isArray(entry[name]) ||
-          entry[name][0] === null ||
-          isObject(entry[name][0]))
-      ) {
+      if (foreign && isObject(entry[name])) {
         const processForeign = (data: any): StoredRow | null => {
           const plain = toPlainData(data);
           return relatedRow(plain, foreign[4] ?? Object.keys(plain));

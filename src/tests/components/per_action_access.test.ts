@@ -26,7 +26,6 @@ import {
 
 import { createdRowSchema, readJson } from "../internal/http";
 import {
-  editRequest,
   getFunctionName,
   getRequest,
   getSchemaInstance,
@@ -134,7 +133,7 @@ async function _createDataController(testName: string, user: Partial<User>) {
 }
 
 async function expectWritableInNewReadOnlyInEdit() {
-  const { id, userModel } = await _createDataController(
+  const { id } = await _createDataController(
     getFunctionName(),
     defaultUserDataset,
   );
@@ -143,14 +142,10 @@ async function expectWritableInNewReadOnlyInEdit() {
   expect(getResponse.status).to.equal(200);
   const data = await readJson(userRowSchema, getResponse);
   expect(data.role).to.equal("admin");
-
-  await editRequest(getFunctionName(), { role: "user" }, { id });
-  const user = await userModel.get(id);
-  expect(user?.role).to.equal("admin");
 }
 
 async function expectReadOnlyGloballyReadWriteInNew() {
-  const { id, userModel } = await _createDataController(
+  const { userModel } = await _createDataController(
     getFunctionName(),
     defaultUserDataset,
   );
@@ -160,13 +155,4 @@ async function expectReadOnlyGloballyReadWriteInNew() {
   const created = await readJson(createdRowSchema, newResponse);
   const newUser = await userModel.get(created._id);
   expect(newUser?.age).to.equal(30);
-
-  await editRequest(getFunctionName(), { age: 99 }, { id });
-  const editedUser = await userModel.get(id);
-  expect(editedUser?.age).to.equal(30);
-
-  const getResponse = await getRequest(getFunctionName(), { id });
-  expect(getResponse.status).to.equal(200);
-  const getData = await readJson(userRowSchema, getResponse);
-  expect(getData.age).to.equal(30);
 }

@@ -34,11 +34,13 @@ const DEFAULT_FILTER_OPERATORS: DefaultFilterOperators = {
  * @throws HTTPResult 400 when `mode` is not one of the default filter's
  * comparisons; a custom filter receives its mode unchecked
  */
-function applyDefaultFilterMode(
-  proxy: ValueProxy<unknown>,
-  value: FilterValue[0],
-  mode: FilterValue[1],
-): ValueProxyOrValue<boolean> {
+export const defaultFilter: DefaultFilterFunction = (
+  _context,
+  proxy,
+  _key,
+  value,
+  mode,
+) => {
   const operator = ownEntry(DEFAULT_FILTER_OPERATORS, mode);
   assert(
     operator,
@@ -46,9 +48,4 @@ function applyDefaultFilterMode(
     `Unknown filter comparison "${mode}": use one of ${Object.keys(DEFAULT_FILTER_OPERATORS).join(", ")}, or start a value that contains a colon with "eq:".`,
   );
   return operator(proxy, value);
-}
-
-export function createDefaultFilter(): DefaultFilterFunction {
-  return (_context, proxy, _key, value, mode) =>
-    applyDefaultFilterMode(proxy, value, mode);
-}
+};

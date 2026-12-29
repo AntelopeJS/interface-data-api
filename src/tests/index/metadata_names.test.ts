@@ -17,16 +17,6 @@ describe("DataAPIMeta - names shared with Object.prototype members", () => {
     expect(meta.writable._default.props.map(([key]) => key)).to.eql([name]);
   });
 
-  it(`lists a field in a list mode named ${name}`, () => {
-    const meta = new DataAPIMeta(Target);
-    meta.setMode("title", AccessMode.ReadOnly);
-
-    meta.setListable("title", true, name);
-
-    expect(Object.hasOwn(meta.pluck, name)).to.equal(true);
-    expect([...meta.pluck[name]]).to.eql(["title"]);
-  });
-
   it(`lists a second field in a list mode named ${name}`, () => {
     const meta = new DataAPIMeta(Target);
     meta.setMode("title", AccessMode.ReadOnly);

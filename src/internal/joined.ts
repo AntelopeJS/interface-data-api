@@ -217,12 +217,6 @@ export function Joined(
   meta: DataAPIMeta,
   query: Stream<any> | Datum<any>,
   only?: Set<string>,
-): Stream<any> | Datum<any>;
-export function Joined(
-  db: SchemaInstance<any>,
-  meta: DataAPIMeta,
-  query: Stream<any> | Datum<any>,
-  only?: Set<string>,
 ): Stream<any> | Datum<any> {
   const groups = collectJoinedGroups(meta).filter(
     (group) => !only || group.fields.some((field) => only.has(field.name)),
@@ -232,57 +226,45 @@ export function Joined(
   }
 
   const emptyRemote = {};
-  const tmpKeyFor = (localKey: string) => `__joined_orig_${localKey}`;
-
-  if (IsStream(query)) {
-    let stream = query;
-    const tmpKeys: string[] = [];
-    for (const group of groups) {
-      const remoteFields = group.fields.map((f) => f.remoteField);
-      const remoteTable = pluckedTable(
-        targetTable(db, group),
-        group.remoteIndex,
-        ...remoteFields,
-      );
-      const tmpKey = tmpKeyFor(group.localKey);
-      tmpKeys.push(tmpKey);
-      stream = stream
-        .map((row) => row.merge({ [tmpKey]: row.key(group.localKey) }))
-        .lookup(remoteTable, group.localKey, group.remoteIndex)
-        .map((row) => {
-          const remote = row.key(group.localKey).default(emptyRemote);
-          const merged = heldJoinedFields(row, group.fields, remote);
-          for (const f of group.fields) {
-            merged[f.name] = remote.key(f.remoteField).default(null);
-          }
-          merged[group.localKey] = row.key(tmpKey);
-          return row.merge(merged);
-        });
-    }
-    return stream.without(...tmpKeys);
-  }
-
-  let datum = query;
-  for (const group of groups) {
+  const steps = groups.map((group) => {
     const remoteFields = group.fields.map((f) => f.remoteField);
     const remoteTable = pluckedTable(
       targetTable(db, group),
       group.remoteIndex,
       ...remoteFields,
     );
-    const tmpKey = tmpKeyFor(group.localKey);
+    const tmpKey = `__joined_orig_${group.localKey}`;
+    const stageKey = (row: ValueProxy<any>) =>
+      row.merge({ [tmpKey]: row.key(group.localKey) });
+    const mergeRemote = (row: ValueProxy<any>) => {
+      const remote = row.key(group.localKey).default(emptyRemote);
+      const merged = heldJoinedFields(row, group.fields, remote);
+      for (const f of group.fields) {
+        merged[f.name] = remote.key(f.remoteField).default(null);
+      }
+      merged[group.localKey] = row.key(tmpKey);
+      return row.merge(merged);
+    };
+    return { group, remoteTable, tmpKey, stageKey, mergeRemote };
+  });
+
+  if (IsStream(query)) {
+    let stream = query;
+    for (const { group, remoteTable, stageKey, mergeRemote } of steps) {
+      stream = stream
+        .map(stageKey)
+        .lookup(remoteTable, group.localKey, group.remoteIndex)
+        .map(mergeRemote);
+    }
+    return stream.without(...steps.map((step) => step.tmpKey));
+  }
+
+  let datum = query;
+  for (const { group, remoteTable, stageKey, mergeRemote } of steps) {
     datum = datum
-      .do((row) => row.merge({ [tmpKey]: row.key(group.localKey) }))
+      .do(stageKey)
       .lookup(remoteTable, group.localKey, group.remoteIndex)
-      .do((row) => {
-        const remote = row.key(group.localKey).default(emptyRemote);
-        const merged = heldJoinedFields(row, group.fields, remote);
-        for (const f of group.fields) {
-          merged[f.name] = remote.key(f.remoteField).default(null);
-        }
-        merged[group.localKey] = row.key(tmpKey);
-        return row.merge(merged);
-      });
+      .do(mergeRemote);
   }
   return datum;
 }

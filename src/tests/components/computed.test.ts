@@ -3,7 +3,6 @@ import { expect } from "chai";
 import { z } from "zod";
 import { Controller } from "@antelopejs/interface-api";
 import { GetMetadata } from "@antelopejs/interface-core";
-import { Schema } from "@antelopejs/interface-database";
 import {
   DataController,
   DefaultRoutes,
@@ -170,11 +169,8 @@ async function _createDataController(testName: string) {
 }
 
 async function _dropTables() {
-  const schema = Schema.get(schemaName);
-  if (schema) {
-    await schema.instance().table(deviceTableName).delete().run();
-    await schema.instance().table(groupTableName).delete().run();
-  }
+  await getSchemaInstance(schemaName).table(deviceTableName).delete().run();
+  await getSchemaInstance(schemaName).table(groupTableName).delete().run();
 }
 
 async function _listGroups(

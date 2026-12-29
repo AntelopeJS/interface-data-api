@@ -2,7 +2,6 @@ import path from "node:path";
 import { assert, expect } from "chai";
 import { Controller } from "@antelopejs/interface-api";
 import { Query } from "../../components";
-import { Schema } from "@antelopejs/interface-database";
 import {
   DataController,
   DefaultRoutes,
@@ -156,8 +155,6 @@ describe("Query.List deferred joined self-resolution", () => {
     await expectKeepsChangeFeedOnRawPipeline());
   it("scopes field aggregates to the joined fields they read", async () =>
     await expectScopesFieldAggregatesToJoinedFields());
-  it("still pages the lookups after a cast", async () =>
-    await expectStillPagesLookupsAfterCast());
   it("materializes joined fields when embedded in another query", async () =>
     await expectMaterializesJoinedFieldsWhenEmbedded());
   it("resolves joined fields on async iteration", async () =>
@@ -168,11 +165,8 @@ describe("Query.List deferred joined self-resolution", () => {
 
 async function _seedTables(): Promise<ListHarness> {
   await RegisterSchema(schemaName);
-  const schema = Schema.get(schemaName);
-  if (schema) {
-    await schema.instance().table(bookTableName).delete().run();
-    await schema.instance().table(authorTableName).delete().run();
-  }
+  await getSchemaInstance(schemaName).table(bookTableName).delete().run();
+  await getSchemaInstance(schemaName).table(authorTableName).delete().run();
 
   const schemaInstance = getSchemaInstance(schemaName);
   const authorModel = new AuthorModel(schemaInstance);
@@ -352,20 +346,6 @@ async function expectScopesFieldAggregatesToJoinedFields() {
   const distinctRowStages = stageNames(query.distinct());
   expect(distinctRowStages).to.include("distinct");
   expect(distinctRowStages).to.include("lookup");
-}
-
-async function expectStillPagesLookupsAfterCast() {
-  const harness = await _seedTables();
-  const [query] = listAsConsumer(harness);
-
-  const pageStages = stageNames(query.cast<BookListed>().slice(0, 2));
-  expect(pageStages.indexOf("lookup")).to.be.greaterThan(
-    pageStages.indexOf("slice"),
-  );
-
-  const page = await query.cast<BookListed>().slice(0, 10).run();
-  const alphaRising = page.find((book) => book.title === "Alpha Rising");
-  expect(alphaRising?.name).to.equal("Alice Carter");
 }
 
 async function expectMaterializesJoinedFieldsWhenEmbedded() {

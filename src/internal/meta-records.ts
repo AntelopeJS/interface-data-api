@@ -75,16 +75,7 @@ export function targetJoinedFields(
     if (!field.joined || (pluckSet && !pluckSet.has(fieldName))) {
       continue;
     }
-    const j = field.joined;
-    groups.push({
-      name: fieldName,
-      table: j.table,
-      tableClass: j.tableClass,
-      localKey: j.localKey,
-      remoteField: j.remoteField,
-      remoteIndex: j.remoteIndex,
-      schemaName: j.schemaName,
-    });
+    groups.push({ name: fieldName, ...field.joined });
   }
   return groups.length > 0 ? groups : undefined;
 }

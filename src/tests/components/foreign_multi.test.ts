@@ -2,7 +2,6 @@ import path from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
 import { Controller } from "@antelopejs/interface-api";
-import { Schema } from "@antelopejs/interface-database";
 import {
   DataController,
   DefaultRoutes,
@@ -122,11 +121,8 @@ async function _createDataController(testName: string) {
   }
 
   await RegisterSchema(schemaName);
-  const schema = Schema.get(schemaName);
-  if (schema) {
-    await schema.instance().table(orderTableName).delete().run();
-    await schema.instance().table(itemTableName).delete().run();
-  }
+  await getSchemaInstance(schemaName).table(orderTableName).delete().run();
+  await getSchemaInstance(schemaName).table(itemTableName).delete().run();
 
   const schemaInstance = getSchemaInstance(schemaName);
   const [itemId] = Object.values(
