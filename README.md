@@ -134,7 +134,7 @@ The package declares these `@antelopejs/*` peer dependencies.
 | `@antelopejs/interface-api-util`            | `~0.5.1`  | `0.5.1`     |
 | `@antelopejs/interface-core`                | `~0.5.1`  | `0.5.7`     |
 | `@antelopejs/interface-database`            | `~0.5.0`  | `0.5.0`     |
-| `@antelopejs/interface-database-decorators` | `~0.7.0`  | `0.7.0`     |
+| `@antelopejs/interface-database-decorators` | `~0.7.0`  | `0.7.1`     |
 
 <!-- antelopejs-docs-compat:end -->
 
