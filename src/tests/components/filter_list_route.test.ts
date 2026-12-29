@@ -2,7 +2,6 @@ import path from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
 import { Controller } from "@antelopejs/interface-api";
-import { Schema } from "@antelopejs/interface-database";
 import {
   DataController,
   DefaultRoutes,
@@ -51,10 +50,7 @@ const listSchema = listResponseSchema(
 
 async function seedPages() {
   await RegisterSchema(schemaName);
-  const schema = Schema.get(schemaName);
-  if (schema) {
-    await schema.instance().table(pageTableName).delete().run();
-  }
+  await getSchemaInstance(schemaName).table(pageTableName).delete().run();
   await new PageModel(getSchemaInstance(schemaName)).insert([
     { title: "alpha", url: "http://example.com" },
     { title: "beta", url: "http://example.org" },

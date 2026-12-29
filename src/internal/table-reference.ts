@@ -17,11 +17,6 @@ interface ResolvedTableReference {
   schemaName?: string;
 }
 
-function readTableMetadata(table: Class<Table>) {
-  const meta = getMetadata(table, DatumStaticMetadata);
-  return { schemaName: meta?.schemaName, tableName: meta?.tableName };
-}
-
 export function resolveTableReference(
   sourceSchemaName: string,
   table: string | Class<Table>,
@@ -29,7 +24,7 @@ export function resolveTableReference(
   contextLabel: string,
 ): ResolvedTableReference {
   if (!isString(table)) {
-    const inferred = readTableMetadata(table);
+    const inferred = getMetadata(table, DatumStaticMetadata);
     const schemaName = explicitSchema ?? inferred.schemaName;
     const tableName = inferred.tableName;
     if (!schemaName || !tableName) {

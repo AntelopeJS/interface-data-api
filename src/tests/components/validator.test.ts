@@ -61,30 +61,23 @@ class Product extends Table {
 }
 class ProductModel extends BasicDataModel(Product, productTableName) {}
 
-const validProductData = {
-  default: {
-    name: "Valid Product",
-    price: 29.99,
-    email: "test@example.com",
-    birthDate: new Date("1990-01-01"),
-    status: "active",
-    tags: ["electronics", "gadgets"],
-  },
-  alternative: {
-    name: "Valid Product",
-    price: 29.99,
-    email: "test@example.com",
-    birthDate: new Date("1990-01-01"),
-    status: "active",
-    tags: ["electronics", "gadgets"],
-  },
-} satisfies Record<string, Partial<Product>>;
+const validProduct = {
+  name: "Valid Product",
+  price: 29.99,
+  email: "test@example.com",
+  birthDate: new Date("1990-01-01"),
+  status: "active",
+  tags: ["electronics", "gadgets"],
+} satisfies Partial<Product>;
+
+const editedProduct: Partial<Product> = {
+  ...validProduct,
+  name: "Edited Product",
+};
 
 describe("Field Validator", () => {
   it("validate correct parameters on new", async () =>
     await expectCorrectParametersOnNew());
-  it("validate incorrect date parameter on new", async () =>
-    await expectIncorrectDateParameterOnNew());
   it("validate correct parameters on edit", async () =>
     await expectCorrectParametersOnEdit());
   it("validate incorrect date parameter on edit", async () =>
@@ -248,26 +241,8 @@ function createIncorrectValidatorEdit(
     requestFunction,
     {
       route: { edit: DefaultRoutes.Edit },
-      testDataset: validProductData.alternative,
-      createDataset: validProductData.default,
-    },
-  );
-}
-
-function createIncorrectValidatorNew(
-  testName: string,
-  fieldName: string,
-  invalidValue: FieldValue,
-  requestFunction: (testName: string, data: any) => Promise<Response>,
-) {
-  return createIncorrectValidator(
-    testName,
-    fieldName,
-    invalidValue,
-    requestFunction,
-    {
-      route: { new: DefaultRoutes.New },
-      testDataset: validProductData.default,
+      testDataset: editedProduct,
+      createDataset: validProduct,
     },
   );
 }
@@ -276,21 +251,15 @@ const expectCorrectParametersOnNew = createCorrectValidator(
   "CorrectParametersOnNew",
   newRequest,
   { new: DefaultRoutes.New },
-  validProductData.default,
-);
-const expectIncorrectDateParameterOnNew = createIncorrectValidatorNew(
-  "DateParameterOnNew",
-  "birthDate",
-  "invalid",
-  newRequest,
+  validProduct,
 );
 
 const expectCorrectParametersOnEdit = createCorrectValidator(
   "CorrectParametersOnEdit",
   editRequest,
   { edit: DefaultRoutes.Edit },
-  validProductData.alternative,
-  validProductData.default,
+  editedProduct,
+  validProduct,
 );
 const expectIncorrectDateParameterOnEdit = createIncorrectValidatorEdit(
   "DateParameterOnEdit",

@@ -17,7 +17,7 @@ import type {
   DataControllerInstance,
 } from "./internal/controller-types";
 import {
-  createDefaultFilter,
+  defaultFilter,
   type DefaultFilterFunction,
 } from "./internal/default-filter";
 import type {
@@ -105,7 +105,7 @@ export class DataAPIMeta {
   /** Schema name where the table is registered. */
   public schemaName!: string;
 
-  /** Database Schema class. */
+  /** Database table class. */
   public tableClass!: Class;
 
   /** Database Schema table name. */
@@ -319,10 +319,7 @@ export class DataAPIMeta {
 
     if (field.listable) {
       for (const mode of Object.keys(field.listable)) {
-        if (field.listable[mode].length === 0) continue;
-        field.listable[mode] = Array.from(
-          new Set([...field.listable[mode], name, field.joined.localKey]),
-        );
+        field.listable[mode] = listedNames(name, field.listable[mode], field);
       }
       this.recomputeListable();
     }
@@ -336,8 +333,8 @@ export class DataAPIMeta {
    *
    * @param name Field name
    * @param table Other table
-   * @param index Other table index
-   * @param multi Index is a multi index
+   * @param useIndex Allow indexed equality lookup when an index exists Other table index
+   * @param multi Whether the field holds an array of foreign keys
    * @param targetMeta Metadata of the target's data controller. Its `@Joined`
    *   fields that `pluck` names, or all of them when `pluck` is unset, are
    *   resolved on the relation unless it is `multi`.
@@ -398,7 +395,7 @@ export class DataAPIMeta {
    *
    * @param name Filter name
    * @param func Filter callback
-   * @param index
+   * @param useIndex Allow indexed equality lookup when an index exists
    */
   public setFilter(
     name: string,
@@ -644,7 +641,7 @@ const FilterDecoratorFactory = MakePropertyDecorator(
     onField(target, key, (meta, name) =>
       meta.setFilter(
         name,
-        func || createDefaultFilter(),
+        func || defaultFilter,
         useIndex === undefined ? !func : useIndex,
       ),
     );

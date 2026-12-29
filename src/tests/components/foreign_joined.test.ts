@@ -2,7 +2,6 @@ import path from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
 import { Controller } from "@antelopejs/interface-api";
-import { Schema } from "@antelopejs/interface-database";
 import { GetMetadata } from "@antelopejs/interface-core";
 import { Query } from "../../components";
 import {
@@ -229,12 +228,9 @@ async function _seedTables() {
 }
 
 async function _dropTables() {
-  const schema = Schema.get(schemaName);
-  if (schema) {
-    await schema.instance().table(shelfTableName).delete().run();
-    await schema.instance().table(bookTableName).delete().run();
-    await schema.instance().table(authorTableName).delete().run();
-  }
+  await getSchemaInstance(schemaName).table(shelfTableName).delete().run();
+  await getSchemaInstance(schemaName).table(bookTableName).delete().run();
+  await getSchemaInstance(schemaName).table(authorTableName).delete().run();
 }
 
 async function expectResolvesJoinedLabelInList() {

@@ -70,12 +70,6 @@ export function Computed(
   meta: DataAPIMeta,
   query: Stream<any> | Datum<any>,
   only?: Set<string>,
-): Stream<any> | Datum<any>;
-export function Computed(
-  db: SchemaInstance<any>,
-  meta: DataAPIMeta,
-  query: Stream<any> | Datum<any>,
-  only?: Set<string>,
 ): Stream<any> | Datum<any> {
   const entries = collectComputedEntries(meta, only);
   if (entries.length === 0) {

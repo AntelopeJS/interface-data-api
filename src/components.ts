@@ -11,9 +11,7 @@ import type {
   SchemaInstance,
   Stream,
   Table,
-  ValueProxy,
 } from "@antelopejs/interface-database";
-import "@antelopejs/interface-database";
 import { ModifiersDynamicMetadata } from "@antelopejs/interface-database-decorators/modifiers/common";
 
 import {
@@ -284,68 +282,11 @@ export namespace Query {
     return model;
   }
 
-  export function Foreign(
-    db: SchemaInstance<any>,
-    meta: DataAPIMeta,
-    query: Stream<any>,
-    pluck?: Set<string>,
-  ): Stream<any>;
-  export function Foreign(
-    db: SchemaInstance<any>,
-    meta: DataAPIMeta,
-    query: Datum<any>,
-    pluck?: Set<string>,
-  ): Datum<any>;
-  export function Foreign(
-    db: SchemaInstance<any>,
-    meta: DataAPIMeta,
-    query: Stream<any> | Datum<any>,
-    pluck?: Set<string>,
-  ): Stream<any> | Datum<any> {
-    return foreign.Foreign(db, meta, query, pluck);
-  }
+  export let Foreign = foreign.Foreign;
 
-  export function Joined(
-    db: SchemaInstance<any>,
-    meta: DataAPIMeta,
-    query: Stream<any>,
-    only?: Set<string>,
-  ): Stream<any>;
-  export function Joined(
-    db: SchemaInstance<any>,
-    meta: DataAPIMeta,
-    query: Datum<any>,
-    only?: Set<string>,
-  ): Datum<any>;
-  export function Joined(
-    db: SchemaInstance<any>,
-    meta: DataAPIMeta,
-    query: Stream<any> | Datum<any>,
-    only?: Set<string>,
-  ): Stream<any> | Datum<any> {
-    return joined.Joined(db, meta, query, only);
-  }
+  export let Joined = joined.Joined;
 
-  export function Computed(
-    db: SchemaInstance<any>,
-    meta: DataAPIMeta,
-    query: Stream<any>,
-    only?: Set<string>,
-  ): Stream<any>;
-  export function Computed(
-    db: SchemaInstance<any>,
-    meta: DataAPIMeta,
-    query: Datum<any>,
-    only?: Set<string>,
-  ): Datum<any>;
-  export function Computed(
-    db: SchemaInstance<any>,
-    meta: DataAPIMeta,
-    query: Stream<any> | Datum<any>,
-    only?: Set<string>,
-  ): Stream<any> | Datum<any> {
-    return computed.Computed(db, meta, query, only);
-  }
+  export let Computed = computed.Computed;
 
   export async function ReadProperties(
     obj: DataControllerInstance,
@@ -383,13 +324,7 @@ export namespace Query {
     );
   }
 
-  export function Get<T extends object>(
-    table: Table<T>,
-    id: string | ValueProxy<string>,
-    index?: string,
-  ) {
-    return tables.Get(table, id, index);
-  }
+  export let Get = tables.Get;
 
   export interface ListOptions {
     /**
@@ -464,14 +399,7 @@ export namespace Query {
    * names, and a computed expression reading that key would no longer find
    * it.
    */
-  export function ListPage(
-    db: SchemaInstance<any>,
-    meta: DataAPIMeta,
-    query: Stream<any>,
-    options: ListPageOptions,
-  ): Stream<any> {
-    return list.ListPage(db, meta, query, options);
-  }
+  export let ListPage = list.ListPage;
 
   export function Delete(table: Table<any>, id: string | string[]) {
     return Array.isArray(id)
@@ -585,9 +513,7 @@ export namespace Validation {
    * Parses a request body, rejecting with 400 anything but a JSON object. A
    * body already parsed is checked, not parsed again.
    */
-  export function ParseBody(body: WrittenBody): RequestBody {
-    return validation.ParseBody(body);
-  }
+  export let ParseBody = validation.ParseBody;
 
   /**
    * Locks the modifier fields (localized, encrypted…) written into `data`
@@ -606,22 +532,9 @@ export namespace Validation {
     validation.Lock(obj, meta, data, written);
   }
 
-  export function Unlock(
-    obj: DataControllerInstance,
-    meta: DataAPIMeta,
-    dbData: StoredRow,
-  ) {
-    validation.Unlock(obj, meta, dbData);
-  }
+  export let Unlock = validation.Unlock;
 
-  export function UnlockRequest<T extends {}, K extends keyof T>(
-    obj: DataControllerInstance,
-    meta: DataAPIMeta,
-    row: ValueProxy<T>,
-    field: K,
-  ): ValueProxy<T[K]> {
-    return validation.UnlockRequest(obj, meta, row, field);
-  }
+  export let UnlockRequest = validation.UnlockRequest;
 
   export function ClearInternal(
     meta: DataAPIMeta,

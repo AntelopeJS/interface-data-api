@@ -31,12 +31,6 @@ export function Foreign(
   meta: DataAPIMeta,
   query: Stream<any> | Datum<any>,
   pluck?: Set<string>,
-): Stream<any> | Datum<any>;
-export function Foreign(
-  db: SchemaInstance<any>,
-  meta: DataAPIMeta,
-  query: Stream<any> | Datum<any>,
-  pluck?: Set<string>,
 ): Stream<any> | Datum<any> {
   if (IsStream(query)) {
     for (const [name, field] of Object.entries(meta.fields)) {

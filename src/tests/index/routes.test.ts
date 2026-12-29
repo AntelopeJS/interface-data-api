@@ -2,14 +2,13 @@ import path from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
 import { Controller, type RequestContext } from "@antelopejs/interface-api";
-import { Schema } from "@antelopejs/interface-database";
 import {
   DataController,
   DefaultRoutes,
   RegisterDataController,
 } from "../../index";
 import { Access, AccessMode, Listable, ModelReference } from "../../metadata";
-import { type Parameters, Validation } from "../../components";
+import { Validation } from "../../components";
 import {
   BasicDataModel,
   Field,
@@ -81,13 +80,7 @@ const validUserDataset = {
 
 describe("Routes", () => {
   beforeEach(async () => {
-    try {
-      await Schema.get(schemaName)
-        ?.instance()
-        .table(userTableName)
-        .delete()
-        .run();
-    } catch {}
+    await getSchemaInstance(schemaName).table(userTableName).delete().run();
   });
 
   it("accessing undefined route", async () =>
@@ -172,21 +165,18 @@ async function validateUserUsingModel(
   validDataset: Partial<User>,
 ) {
   const user = await userModel.get(id);
-  await validateUser(user, validDataset, id);
+  await validateUser(user, validDataset);
 }
 
 async function validateUser(
   user: Partial<User> | undefined,
   validDataset: Partial<User>,
-  id?: string,
 ) {
-  const foundDataset =
-    user instanceof UserModel ? await user.get(id ?? "") : user;
-  expect(foundDataset).to.be.an("object");
-  expect(foundDataset).to.have.property("name", validDataset.name);
-  expect(foundDataset).to.have.property("email", validDataset.email);
-  expect(foundDataset).to.have.property("age", validDataset.age);
-  expect(foundDataset).to.have.property("password", validDataset.password);
+  expect(user).to.be.an("object");
+  expect(user).to.have.property("name", validDataset.name);
+  expect(user).to.have.property("email", validDataset.email);
+  expect(user).to.have.property("age", validDataset.age);
+  expect(user).to.have.property("password", validDataset.password);
 }
 
 async function expectWritesParsedBodyAsHanded() {
@@ -196,42 +186,25 @@ async function expectWritesParsedBodyAsHanded() {
     parsed.name = stampedName;
     return parsed;
   };
+  const amendRoute = (
+    route: typeof DefaultRoutes.New | typeof DefaultRoutes.Edit,
+  ) => ({
+    ...route,
+    func: function (
+      this: ThisParameterType<typeof route.func>,
+      ctx: RequestContext,
+      params: any,
+      body: Buffer,
+    ) {
+      return route.func.call(this, ctx, params, amendBody(body));
+    },
+  });
   const { id, userModel } = await _createDataController(
     getFunctionName(),
     validUserDataset.default,
     {
-      new: {
-        ...DefaultRoutes.New,
-        func: function (
-          this: ThisParameterType<typeof DefaultRoutes.New.func>,
-          ctx: RequestContext,
-          params: Parameters.NewParameters,
-          body: Buffer,
-        ) {
-          return DefaultRoutes.New.func.call(
-            this,
-            ctx,
-            params,
-            amendBody(body),
-          );
-        },
-      },
-      edit: {
-        ...DefaultRoutes.Edit,
-        func: function (
-          this: ThisParameterType<typeof DefaultRoutes.Edit.func>,
-          ctx: RequestContext,
-          params: Parameters.EditParameters,
-          body: Buffer,
-        ) {
-          return DefaultRoutes.Edit.func.call(
-            this,
-            ctx,
-            params,
-            amendBody(body),
-          );
-        },
-      },
+      new: amendRoute(DefaultRoutes.New),
+      edit: amendRoute(DefaultRoutes.Edit),
     },
   );
 
