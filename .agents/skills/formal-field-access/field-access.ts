@@ -12,37 +12,8 @@ type Record_ = Partial<Record<Rule, Recorded>>;
 
 /** The findings of each configuration under each mode's bounds. */
 const FINDINGS: Record<Mode, Record<Configuration, Record_>> = {
-  ci: {
-    single: {
-      ComputedReadOnly: { cases: 492, shortest: "C { @Access(AccessMode.WriteOnly) @Computed(expr) declare a }" },
-    },
-    pair: {
-      ComputedReadOnly: { cases: 200, shortest: "C { @Access(AccessMode.WriteOnly) @Computed(expr) declare a; set b(v) }" },
-    },
-    derived: {
-      ComputedReadOnly: {
-        cases: 60,
-        shortest: "P { @Computed(expr) declare a } A extends P { @Access(AccessMode.WriteOnly) declare a } B extends P { declare a }",
-      },
-    },
-  },
-  full: {
-    single: {
-      ComputedReadOnly: { cases: 4338, shortest: "C { @Access(AccessMode.WriteOnly) @Computed(expr) get a() }" },
-    },
-    pair: {
-      ComputedReadOnly: {
-        cases: 3440,
-        shortest: "C { declare a; @Access(AccessMode.WriteOnly) @Computed(expr) set b(v) }",
-      },
-    },
-    derived: {
-      ComputedReadOnly: {
-        cases: 1164,
-        shortest: "P { declare a } A extends P { @Access(AccessMode.WriteOnly) @Computed(expr) declare a } B extends P { declare a }",
-      },
-    },
-  },
+  ci: { single: {}, pair: {}, derived: {} },
+  full: { single: {}, pair: {}, derived: {} },
 };
 
 const EXIT = { ok: 0, changed: 1, tool: 2 };

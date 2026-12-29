@@ -29,8 +29,8 @@ export interface Violation {
 /**
  * What a field's declarations promise, read as their TSDoc states it.
  * `@Access` sets the mode and replaces the override table. `@Computed` and
- * `@Joined` make the field read-only, and keep the override table, which no
- * doc mentions. `@Listable` adds the field to a list mode with the database
+ * `@Joined` make the field read-only, and keep the override table. No
+ * `@Access` makes such a field writable; it only hides it. `@Listable` adds the field to a list mode with the database
  * names it selects, plus itself and its local key once it is joined.
  * `@Access` and `@Listable` hand the framework the accessor's descriptor
  * (`setDescriptor`, "the known field descriptor"); `@Computed` and `@Joined`
@@ -132,7 +132,7 @@ function canRead(promise: FieldPromise, action: string | undefined): boolean {
 }
 
 function canWrite(promise: FieldPromise, action: string | undefined): boolean {
-  return ((effective(promise, action) ?? 0) & AccessMode.WriteOnly) !== 0;
+  return !promise.derived && ((effective(promise, action) ?? 0) & AccessMode.WriteOnly) !== 0;
 }
 
 /** The class whose setter the framework runs for the field, if it knows one. */

@@ -5,6 +5,7 @@ import type {
   ReadableAccessFields,
   WritableAccessFields,
 } from "./field-types";
+import { ownEntry } from "./meta-records";
 
 /** The action whose access is a field's own `mode`, overrides aside. */
 export const DEFAULT_ACTION = "_default";
@@ -23,17 +24,21 @@ export enum AccessMode {
  * `edit`…): its {@link FieldData.modeOverrides} entry for that action, else
  * its {@link FieldData.mode}. Without an action, or for `_default`, the
  * field's own mode.
+ *
+ * A computed or joined field is never written: a read-write mode counts as
+ * read-only, and a write-only one as no access, `undefined`.
  */
 export function GetEffectiveMode(
-  field: Pick<FieldData, "mode" | "modeOverrides">,
+  field: Pick<FieldData, "mode" | "modeOverrides" | "computed" | "joined">,
   action?: string,
 ): AccessMode | undefined {
-  if (!action || action === DEFAULT_ACTION) return field.mode;
-  const overrides = field.modeOverrides;
-  if (overrides && Object.hasOwn(overrides, action)) {
-    return overrides[action] ?? field.mode;
-  }
-  return field.mode;
+  const override =
+    action && action !== DEFAULT_ACTION && field.modeOverrides
+      ? ownEntry(field.modeOverrides, action)
+      : undefined;
+  const mode = override ?? field.mode;
+  if (!mode || (!field.computed && !field.joined)) return mode;
+  return mode === AccessMode.WriteOnly ? undefined : AccessMode.ReadOnly;
 }
 
 /** Whether a field is read, and whether it is written, in one action. */
