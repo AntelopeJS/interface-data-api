@@ -50,7 +50,7 @@ const rethinkdb: TestDatabase = {
   source: {
     type: "package",
     package: "@antelopejs/rethinkdb",
-    version: "1.11.0",
+    version: "1.11.1",
   },
   async config() {
     return {
