@@ -139,13 +139,23 @@ export const RegisterDataController =
         }
       }
       const controllerMeta = GetMetadata(target, ControllerMeta);
-      const fullLocation =
-        `${target.location}/${entry.endpoint ?? key}`.replace(/\/+/g, "/");
+      const segment = entry.endpoint ?? key;
+      const fullLocation = (
+        (segment === "" ? target.location : `${target.location}/${segment}`) ||
+        "/"
+      ).replace(/\/+/g, "/");
       const { filters }: Partial<Parameters.ListParameters> =
         entry.options ?? {};
       assertDeclaredFilters(meta, filters, `Route '${fullLocation}'`);
       RegisterRoute({
         callback: (ctx: Parameters.DataRequestContext) => {
+          const handler = ctx.matchedRoute?.handler;
+          if (
+            handler &&
+            (handler.controller !== target || handler.location !== fullLocation)
+          ) {
+            return;
+          }
           ctx.dataAPIEntry = entry;
         },
         location: fullLocation,
