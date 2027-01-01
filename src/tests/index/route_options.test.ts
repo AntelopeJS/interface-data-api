@@ -37,6 +37,7 @@ const SCHEMA = "default";
 const OWN_LOCATION = "route-options-own";
 const SHARED_LOCATION = "route-options-shared";
 const LEGACY_LOCATION = "route-options-legacy";
+const TWIN_LOCATION = "route-options-twin";
 
 @RegisterTable(TABLE, SCHEMA)
 class Post extends Table {
@@ -97,6 +98,16 @@ RegisterPostAPI(
   `/${SHARED_LOCATION}/:workspace`,
 );
 
+RegisterPostAPI({ list: publicList }, `/${TWIN_LOCATION}`);
+RegisterPostAPI(
+  {
+    list: DefaultRoutes.WithOptions(DefaultRoutes.List, {
+      filters: { status: ["draft", "eq"] },
+    }),
+  },
+  `/${TWIN_LOCATION}`,
+);
+
 class _LegacyServerAPI extends Controller(`/${LEGACY_LOCATION}`) {
   @Prefix("get", "", HandlerPriority.HIGHEST)
   forgetMatchedRoute(@Context() ctx: RequestContext) {
@@ -152,6 +163,12 @@ describe("Route options of the route that handles the request", () => {
     );
 
     expect(page.results.map(({ name }) => name)).to.eql(["secret-draft"]);
+  });
+
+  it("applies the options of the controller whose route answers when two share a location", async () => {
+    const page = await listed(await listRequest(TWIN_LOCATION));
+
+    expect(visibleRows(page)).to.eql({ total: 2, statuses: ["public"] });
   });
 
   it("keeps the list options on a server that names no matched route", async () => {
