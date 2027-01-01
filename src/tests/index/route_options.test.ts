@@ -115,6 +115,14 @@ async function listed(response: Response) {
   return await readJson(listSchema, response);
 }
 
+/** The total a page counts and the status of each row it holds. */
+function visibleRows(page: { total: number; results: { status: string }[] }) {
+  return {
+    total: page.total,
+    statuses: page.results.map(({ status }) => status),
+  };
+}
+
 describe("Route options of the route that handles the request", () => {
   before(async () => {
     await RegisterSchema(SCHEMA);
@@ -129,17 +137,13 @@ describe("Route options of the route that handles the request", () => {
   it("keeps the list options when the same controller has a route at :id", async () => {
     const page = await listed(await listRequest(OWN_LOCATION));
 
-    expect(page.total).to.equal(2);
-    expect(page.results).to.have.lengthOf(1);
-    expect(page.results[0].status).to.equal("public");
+    expect(visibleRows(page)).to.eql({ total: 2, statuses: ["public"] });
   });
 
   it("keeps the list options when another controller has a route at a parameterised path", async () => {
     const page = await listed(await listRequest(SHARED_LOCATION));
 
-    expect(page.total).to.equal(2);
-    expect(page.results).to.have.lengthOf(1);
-    expect(page.results[0].status).to.equal("public");
+    expect(visibleRows(page)).to.eql({ total: 2, statuses: ["public"] });
   });
 
   it("applies the options of a route at its controller's own location", async () => {
@@ -153,8 +157,6 @@ describe("Route options of the route that handles the request", () => {
   it("keeps the list options on a server that names no matched route", async () => {
     const page = await listed(await listRequest(LEGACY_LOCATION));
 
-    expect(page.total).to.equal(2);
-    expect(page.results).to.have.lengthOf(1);
-    expect(page.results[0].status).to.equal("public");
+    expect(visibleRows(page)).to.eql({ total: 2, statuses: ["public"] });
   });
 });
